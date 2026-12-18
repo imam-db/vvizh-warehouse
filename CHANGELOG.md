@@ -2,6 +2,7 @@
 
 | Tanggal | PR | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-18 | – | Repo publik di GitHub, CI pertama hijau | [roadmap](docs/roadmap.md) |
 | 2026-12-18 | – | Fase 4 (bagian lokal): CI, `wrangler.jsonc`, og:image, sitemap, robots, header | [spesifikasi §4.1](docs/specs/warehouse-site.md) |
 | 2026-12-18 | – | Fase 3: grafik SVG saat build dan 10 temuan Pharmacy berbahasa Inggris (menunggu tinjauan pemilik), 59 tes | [spesifikasi §6–§7](docs/specs/warehouse-site.md) |
 | 2026-12-18 | – | Fase 2: generator situs (validasi kontrak, `value()`, format angka, beranda, halaman Pharmacy tanpa temuan), sinkronisasi data, 43 tes | [spesifikasi §4–§9](docs/specs/warehouse-site.md), [ADR 0003](docs/adr/0003-situs-statis-dari-generator-python.md) |
@@ -9,6 +10,18 @@
 | 2026-12-18 | – | Fase 0: fondasi dokumen, spesifikasi situs, ADR 0001–0003 | [spesifikasi](docs/specs/warehouse-site.md), [ADR 0001](docs/adr/0001-satu-situs-wadah-banyak-kasus.md), [0002](docs/adr/0002-kontrak-data-ekspor-kasus.md), [0003](docs/adr/0003-situs-statis-dari-generator-python.md) |
 
 
+
+## 2026-12-18 — Repo publik
+
+### Ditambah
+
+- Repo publik [imam-db/vvizh-warehouse](https://github.com/imam-db/vvizh-warehouse). Push ke `main` memicu CI, dan run pertama hijau.
+- Commit sumber data Pharmacy (`pharmacy-warehouse@30f88b2`) sudah ada di GitHub lewat [imam-db/pharmacy-warehouse#2](https://github.com/imam-db/pharmacy-warehouse/pull/2), jadi semua tautan "SQL on GitHub" di halaman Pharmacy bisa dibuka.
+
+### Belum beres
+
+- Langkah Cloudflare (Workers Builds dan custom domain `warehouse.vvizh.com`) dikerjakan pemilik, lihat spesifikasi §4.1.
+- GitHub memperingatkan bahwa `actions/checkout@v4` dan `astral-sh/setup-uv@v6` memakai Node.js 20, yang sudah usang. CI tetap jalan.
 
 ## 2026-12-18 — Fase 4 (bagian lokal): siap deploy
 

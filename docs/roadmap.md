@@ -8,7 +8,7 @@ Rincian teknis: [specs/warehouse-site.md](specs/warehouse-site.md) (§10 langkah
 | 1 | Ekspor kontrak v1 (`export/` berisi `case.json`, `results/*.json`, aset) | pharmacy-warehouse | Selesai |
 | 2 | Kerangka generator: validasi data, `value()`, format angka, beranda, halaman kasus tanpa grafik, sinkronisasi | vvizh-warehouse | Selesai |
 | 3 | Grafik SVG dan 10 temuan Pharmacy (teks Inggris, ditinjau pemilik) | vvizh-warehouse | Selesai |
-| 4 | CI, `wrangler.jsonc`, repo publik, deploy, custom domain `warehouse.vvizh.com` | vvizh-warehouse | Sebagian: CI, `wrangler.jsonc`, og:image, sitemap dan header siap (branch `feat/deploy`, belum di-commit). Repo publik, push, dan langkah Cloudflare menunggu |
+| 4 | CI, `wrangler.jsonc`, repo publik, deploy, custom domain `warehouse.vvizh.com` | vvizh-warehouse | Sebagian: repo publik [imam-db/vvizh-warehouse](https://github.com/imam-db/vvizh-warehouse), CI hijau. Menunggu langkah Cloudflare oleh pemilik (spesifikasi §4.1) |
 | 5 | Kartu Pharmacy di vvizh.com menjadi situs live ke `/pharmacy/` | vvizh | Belum |
 
 ## Pengembangan lanjutan (belum dijadwalkan)
