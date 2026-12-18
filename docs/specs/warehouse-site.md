@@ -1,0 +1,236 @@
+# Spesifikasi: warehouse.vvizh.com
+
+Status: **Draf** · Dibuat: 2026-12-18 · ADR terkait: [0001](../adr/0001-satu-situs-wadah-banyak-kasus.md), [0002](../adr/0002-kontrak-data-ekspor-kasus.md), [0003](../adr/0003-situs-statis-dari-generator-python.md)
+
+## 1. Tujuan
+
+Satu situs yang menyajikan kasus-kasus pemodelan data dan data warehouse milik vvizh, dimulai dari Pharmacy Warehouse. Setiap kasus mendapat halaman yang menjelaskan masalahnya, bagaimana datanya dimodelkan, apa yang ditemukan, dan bagaimana kebenarannya diuji. Semuanya diambil dari repo kasus, bukan ditulis ulang.
+
+Pengunjung dan apa yang mereka dapat:
+
+| Pengunjung | Waktu | Yang harus mereka bawa pulang |
+| --- | --- | --- |
+| Perekrut atau calon klien, datang dari vvizh.com | ±2 menit | Kasusnya apa, apa yang dibangun, temuan bisnis yang konkret, dan bahwa semuanya bisa dicek |
+| Data engineer atau analis | 10 menit atau lebih | Grain setiap fakta, cara SCD2 dan data telat ditangani, SQL di balik setiap temuan, tes rekonsiliasi, lalu masuk ke repo dan dbt docs |
+
+Bukan tujuan: dashboard BI interaktif, data real-time, atau tempat untuk proyek data jenis lain ([ADR 0001](../adr/0001-satu-situs-wadah-banyak-kasus.md)).
+
+## 2. Cakupan
+
+**Versi 1:**
+
+- Beranda (`/`) dengan daftar kasus.
+- Halaman kasus Pharmacy (`/pharmacy/`) lengkap: kasus, arsitektur, star schema, 10 temuan dengan grafik, pengujian, dan tautan.
+- Halaman 404.
+- Kontrak data versi 1 dan perintah ekspornya di repo `pharmacy-warehouse`.
+- Deploy ke `warehouse.vvizh.com`.
+- Kartu Pharmacy Warehouse di vvizh.com berubah menjadi situs "Live" yang menautkan ke `/pharmacy/`.
+
+**Di luar cakupan versi 1** (kandidat pengembangan lanjutan):
+
+- Query star schema langsung di browser (DuckDB-WASM atas subset Parquet kecil).
+- dbt docs di bawah domain yang sama (`/pharmacy/docs/`). Untuk sementara tetap di GitHub Pages dan ditautkan.
+- Kasus kedua.
+- Versi bahasa Indonesia.
+
+## 3. Struktur URL
+
+| URL | Isi |
+| --- | --- |
+| `/` | Beranda: pengantar singkat dan kartu per kasus |
+| `/<slug>/` | Halaman kasus. Slug permanen ([ADR 0001](../adr/0001-satu-situs-wadah-banyak-kasus.md)) |
+| `/<slug>/#<bagian>` | Anchor per bagian dan per temuan (mis. `#finding-02`), supaya bisa ditautkan langsung |
+| `/assets/` | CSS, font lokal bila ada, gambar bersama |
+| `/404.html` | Halaman tidak ditemukan |
+
+## 4. Arsitektur dan alur data
+
+```mermaid
+flowchart LR
+  subgraph kasus["repo kasus (mis. pharmacy-warehouse)"]
+    A["analysis/*.sql + marts"] --> E["perintah ekspor"]
+    E --> X["export/case.json\nexport/results/*.json\nexport/assets/*.svg"]
+  end
+  subgraph situs["repo vvizh-warehouse"]
+    S["scripts/sync_case.py"] --> C["cases/&lt;slug&gt;/data/ + SOURCE"]
+    T["cases/&lt;slug&gt;/page.md\n(teks Inggris)"] --> B
+    C --> B["scripts/build.py\n(Jinja2 + SVG)"]
+    B --> O["site/ (di-commit)"]
+  end
+  X --> S
+  O --> W["Cloudflare Workers Builds\nwarehouse.vvizh.com"]
+```
+
+1. Repo kasus menjalankan perintah ekspornya dan meng-commit `export/` ([ADR 0002](../adr/0002-kontrak-data-ekspor-kasus.md)).
+2. Di repo situs, `uv run python scripts/sync_case.py pharmacy --from ../pharmacy-warehouse` menyalin `export/` ke `cases/pharmacy/data/`. Skrip menolak bila repo kasus punya perubahan yang belum di-commit, lalu mencatat commit sumbernya di `SOURCE`.
+3. `uv run python scripts/build.py` memvalidasi data, merender halaman, dan menulis `site/`.
+4. Commit dan push. Workers Builds men-deploy `site/` ([ADR 0003](../adr/0003-situs-statis-dari-generator-python.md)).
+
+Struktur repo situs:
+
+```
+cases/<slug>/
+  page.md          # teks halaman (Inggris) dengan rujukan nilai, lihat §6
+  charts.toml      # grafik per temuan: tabel sumber, kolom, jenis grafik
+  data/            # salinan export/ dari repo kasus (jangan diedit tangan)
+    SOURCE         # repo, commit, tanggal sinkronisasi
+schemas/case-v1.schema.json, results-v1.schema.json
+templates/         # Jinja2: base, home, case, potongan per bagian
+scripts/build.py, sync_case.py
+src/warehouse_site/  # modul generator: muat data, format angka, grafik SVG
+site/              # hasil build, di-commit
+tests/
+wrangler.jsonc
+```
+
+## 5. Kontrak data versi 1
+
+Ditulis repo kasus ke `export/`. Semua file UTF-8 dengan kunci terurut dan tanpa waktu jam dinding.
+
+**`case.json`**
+
+```json
+{
+  "schema_version": "1.0",
+  "slug": "pharmacy",
+  "title": "Pharmacy Warehouse",
+  "repo_url": "https://github.com/imam-db/pharmacy-warehouse",
+  "docs_url": "https://imam-db.github.io/pharmacy-warehouse/",
+  "source_commit": "<sha commit repo kasus saat ekspor>",
+  "data": { "seed": 42, "period_start": "2025-01-01", "period_end": "2025-12-31", "branches": 9 },
+  "stack": ["Postgres", "Python", "dbt", "DuckDB", "GitHub Actions"],
+  "dbt": { "models": 37, "tests": 189, "seeds": 1 },
+  "tables": [
+    { "name": "fct_sales_line", "kind": "fact", "fact_type": "transaction", "grain": "...", "rows": 335466 },
+    { "name": "dim_product", "kind": "dimension", "scd": 2, "rows": 134 }
+  ],
+  "assets": ["architecture.svg"]
+}
+```
+
+**`results/<id>.json`**, satu per analisis (`id` = nomor dua digit, mis. `02`):
+
+```json
+{
+  "schema_version": "1.0",
+  "id": "02",
+  "slug": "kerugian_kedaluwarsa",
+  "sql_path": "analysis/02_kerugian_kedaluwarsa.sql",
+  "tables": [
+    {
+      "title": "<judul query dari komentar pertama SQL>",
+      "columns": [{ "name": "supplier", "type": "VARCHAR" }, { "name": "kerugian_juta", "type": "DOUBLE" }],
+      "rows": [["PBF-04", 2.39]]
+    }
+  ]
+}
+```
+
+Aturan:
+
+- Nilai disimpan mentah: angka sebagai angka, tanggal sebagai string ISO, null sebagai `null`. Tidak ada pemisah ribuan atau satuan di dalam nilai.
+- Nama kolom mengikuti SQL repo kasus apa adanya, walaupun berbahasa Indonesia. Label tampilan ditentukan di `charts.toml`.
+- Urutan tabel di dalam satu file sama dengan urutan query di file SQL-nya.
+- `assets/` hanya berisi gambar yang dibuat repo kasus sendiri (mis. diagram arsitektur).
+- Perubahan yang tidak kompatibel (mengganti nama atau menghapus kunci) menaikkan versi ke `2.0`, dan situs menambahkan skema baru alih-alih mengubah yang lama.
+
+## 6. Teks halaman dan rujukan nilai
+
+`cases/<slug>/page.md` adalah markdown dengan blok Jinja2. Teks ditulis dalam bahasa Inggris. Setiap angka yang berasal dari data dirujuk, tidak diketik:
+
+```
+Batches that arrive with little shelf life left expire
+{{ value("02", table=2, where={"umur_pendek_saat_diterima": "ya"}, col="peluang_kedaluwarsa_pct") | pct }}
+of the time, against
+{{ value("02", table=2, where={"umur_pendek_saat_diterima": "tidak"}, col="peluang_kedaluwarsa_pct") | pct }}
+for normal ones.
+```
+
+- `value()` gagal bila filternya tidak menemukan tepat satu baris, bila kolomnya tidak ada, atau bila nilainya null.
+- Filter format: `int` (`335,466`), `pct` (`25.8%`), `idr` (`Rp 7.92 billion`, `Rp 2.4 million`), `ms`, `date`. Format Inggris di semua tempat.
+- Perbandingan turunan seperti "32 times" dihitung di templat dari dua nilai (`ratio()`), tidak diketik.
+- Kalimat yang menafsirkan data tetap harus jujur tentang batas data sintetis, sama seperti `analysis/README.md` di repo kasus.
+
+## 7. Halaman
+
+### 7.1 Beranda `/`
+
+- Judul situs dan satu paragraf: apa wadah ini (kasus pemodelan data, masing-masing dengan repo publik dan data yang dapat dibangun ulang).
+- Kartu per kasus: judul, satu kalimat, tiga statistik dari `case.json`, stack, dan tautan ke halaman kasus.
+- Tautan kembali ke vvizh.com.
+- Bila hanya ada satu kasus, beranda tetap ada dan tidak mengalihkan ke kasus itu, supaya URL beranda stabil saat kasus bertambah.
+
+### 7.2 Halaman kasus `/<slug>/`
+
+Urutan bagian (anchor dalam kurung):
+
+1. **Pembuka** (`#top`): judul, satu paragraf kasus, 4 statistik (mis. baris penjualan, jumlah fakta dan dimensi, jumlah tes dbt, periode data), tombol ke repo dan dbt docs.
+2. **The case** (`#case`): tabel "yang terjadi di apotek → tantangan data engineering-nya", seperti di README repo kasus.
+3. **Architecture** (`#architecture`): diagram dari `assets/architecture.svg`, ditampilkan sebagai gambar yang bisa diperbesar (tautan ke file aslinya).
+4. **Star schema** (`#model`): tabel fakta dan dimensi dari `case.json`, dengan jenis fakta, grain, SCD, dan jumlah baris.
+5. **Findings** (`#findings`, lalu `#finding-01` sampai `#finding-10`): satu blok per analisis berisi pertanyaan, jawaban satu-dua kalimat dengan angka dari rujukan nilai, satu grafik, tabel data lengkap di dalam `<details>`, dan tautan "SQL on GitHub" ke `sql_path` pada commit sumber.
+6. **How it is tested** (`#tests`): rekonsiliasi ledger vs snapshot, incremental = full refresh, build reprodusibel, CI. Jumlah tes dari `case.json`.
+7. **Run it yourself** (`#run`): tiga perintah dari README repo kasus dan tautan ke repo.
+8. **Footer:** commit sumber data (`SOURCE`), tanggal sinkronisasi, tautan ke vvizh.com.
+
+Rancangan awal grafik Pharmacy. Ini ditetapkan final saat implementasi, setelah melihat bentuk setiap tabel:
+
+| # | Temuan | Grafik |
+| --- | --- | --- |
+| 01 | Stok mendekati kedaluwarsa per cabang | Batang horizontal |
+| 02 | Kerugian kedaluwarsa per supplier; umur pendek vs normal | Dua batang berdampingan + batang per supplier |
+| 03 | Kinerja supplier | Batang (tepat waktu %) |
+| 04 | Margin sebelum/sesudah kenaikan harga | Dumbbell (dua titik per produk) |
+| 05 | Retensi kohort member | Heatmap kohort × bulan |
+| 06 | Segmentasi RFM | Batang ganda: porsi member vs porsi pendapatan |
+| 07 | Rekomendasi transfer stok | Tabel saja |
+| 08 | Resep vs non-resep, jam sibuk | Heatmap jam × hari |
+| 09 | Dampak kasir offline | Garis revisi harian |
+| 10 | OLTP vs star schema | Batang selisih per kategori + dua angka waktu query |
+
+## 8. Desain
+
+- Token dari vvizh.com ([ADR 0003](../adr/0003-situs-statis-dari-generator-python.md)): latar `#060D0A`, aksen `#39FF8F` (dipakai hemat: tautan, satu seri yang disorot), teks `#E8E8E8`, teks redup `#8A8A8A`. Font DM Serif Display (judul), DM Sans (isi), DM Mono (angka, label grafik, kode).
+- Lebar baca maksimal ±70 karakter untuk teks. Grafik dan tabel boleh lebih lebar.
+- Grafik: satu pesan per grafik, judul berupa kalimat temuan (bukan nama tabel), label langsung pada data alih-alih legenda bila memungkinkan, warna seri dari palet terbatas yang lolos kontras di latar gelap. Setiap SVG punya `<title>` dan `<desc>`, dan datanya juga tersedia sebagai tabel.
+- Responsif dari 360 px. Grafik lebar menyesuaikan dengan `viewBox`, dan tabel lebar bisa digulir horizontal di dalam wadahnya.
+- Tanpa JavaScript, semua isi tetap terbaca. Tooltip grafik (opsional) adalah satu-satunya JavaScript.
+- Meta: `title`, `description`, Open Graph (gambar arsitektur sebagai `og:image`), `canonical`.
+
+## 9. Pengujian
+
+- **Kontrak:** setiap file di `cases/*/data/` lolos skema JSON versinya. Ada tes yang memastikan file yang rusak ditolak dengan pesan yang jelas.
+- **Rujukan nilai:** `value()` dengan nol baris, lebih dari satu baris, kolom salah, atau nilai null menggagalkan build. Diuji dengan data contoh kecil.
+- **Format angka:** tes unit untuk `int`, `pct`, `idr`, `ms`, `date`, termasuk nilai nol, negatif, dan sangat besar.
+- **Grafik:** setiap jenis grafik menghasilkan SVG yang deterministik (tes snapshot) dan valid sebagai XML.
+- **Build:** `scripts/build.py` dua kali menghasilkan `site/` yang identik. Semua tautan internal dan anchor di `site/` menunjuk ke target yang ada.
+- **CI (GitHub Actions):** `ruff`, `pytest`, build, lalu `git diff --exit-code site/`.
+
+Catatan: di repo `pharmacy-warehouse`, push dan pull request tidak memicu GitHub Actions; hanya `workflow_dispatch` yang jalan (lihat CHANGELOG repo itu). Repo situs perlu dicek sejak push pertama. Bila mengalami hal yang sama, CI dijalankan manual sampai GitHub Support menjawab.
+
+## 10. Langkah kerja
+
+| Fase | Isi | Repo |
+| --- | --- | --- |
+| 0 | Fondasi dokumen: ADR 0001–0003, spesifikasi ini, roadmap | vvizh-warehouse |
+| 1 | Ekspor kontrak v1: `analysis/run.py` menulis JSON mentah di samping markdown, `scripts/export_site.py` menulis `case.json` dan menyalin aset, tes, `export/` di-commit | pharmacy-warehouse |
+| 2 | Kerangka generator: muat dan validasi data, `value()`, format angka, templat dasar, beranda, halaman kasus tanpa grafik, sinkronisasi | vvizh-warehouse |
+| 3 | Grafik SVG dan 10 temuan Pharmacy dengan teks Inggris | vvizh-warehouse |
+| 4 | CI, `wrangler.jsonc`, repo publik, deploy, custom domain (langkah Cloudflare manual oleh pemilik) | vvizh-warehouse |
+| 5 | Kartu di vvizh.com: jenis situs, tautan ke `/pharmacy/`, screenshot dari situs live | vvizh |
+
+## 11. Kriteria selesai
+
+- [ ] `warehouse.vvizh.com/` dan `warehouse.vvizh.com/pharmacy/` live dengan HTTPS.
+- [ ] Setiap angka di halaman Pharmacy berasal dari `cases/pharmacy/data/`, dan build gagal bila rujukan apa pun rusak.
+- [ ] Semua 10 temuan tampil dengan grafik (atau tabel untuk #07), tabel data, dan tautan ke SQL-nya pada commit sumber.
+- [ ] Halaman terbaca utuh tanpa JavaScript dan rapi di lebar 360 px dan desktop.
+- [ ] Dua kali build dari sumber yang sama menghasilkan `site/` yang identik, dan CI memastikan `site/` yang di-commit sesuai sumbernya.
+- [ ] Menambahkan kasus kedua hanya butuh `cases/<slug>/` baru, tanpa mengubah generator (dibuktikan dengan kasus contoh kecil di tes).
+- [ ] Kartu Pharmacy Warehouse di vvizh.com menautkan ke `/pharmacy/` sebagai situs live.
+
+## 12. Pertanyaan terbuka
+
+- Teks Inggris setiap temuan disusun dari `analysis/README.md` (bahasa Indonesia) di repo kasus. Draf ditulis saat fase 3, lalu ditinjau pemilik sebelum terbit.
+- Apakah dbt docs perlu dipindah ke `/pharmacy/docs/` supaya pengunjung tetap di satu domain? Ditunda sampai versi 1 terbit.
+- Font: dimuat dari Google Fonts seperti vvizh.com, atau disajikan sendiri dari `/assets/` demi privasi dan kecepatan? Diputuskan di fase 2.
