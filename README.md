@@ -4,7 +4,7 @@ Situs `warehouse.vvizh.com`: satu tempat untuk kasus-kasus pemodelan data dan da
 
 Kasus pertama: [Pharmacy Warehouse](https://github.com/imam-db/pharmacy-warehouse), di `/pharmacy/`.
 
-**Status: dalam pembuatan** (fase 3 dari 5). Lihat [spesifikasi](docs/specs/warehouse-site.md) dan [roadmap](docs/roadmap.md).
+**Status: siap deploy** (fase 4 dari 5). Langkah deploy ada di [spesifikasi §4.1](docs/specs/warehouse-site.md). Lihat [spesifikasi](docs/specs/warehouse-site.md) dan [roadmap](docs/roadmap.md).
 
 ## Menjalankan
 

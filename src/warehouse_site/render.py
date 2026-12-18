@@ -24,6 +24,24 @@ from .data import BuildError, Case, load_case
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE_URL = "https://warehouse.vvizh.com"
+HOME_HEADING = "From the database a business runs on, to the warehouse it can ask questions of."
+HOME_TEXT = (
+    "Data modelling case studies: star schemas built from operational databases, tested, "
+    "with the findings they make possible."
+)
+# Header untuk Cloudflare Workers static assets (site/_headers).
+HEADERS = """/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/assets/*
+  Cache-Control: public, max-age=86400
+
+/*/assets/*
+  Cache-Control: public, max-age=86400
+"""
 HEADING = re.compile(r"^(#{2,4}) (.+?) \{#([a-z0-9-]+)\}[ \t]*$", re.M)  # jangan makan baris kosong sesudahnya
 FACT_TYPES = {
     "transaction": "Transaction",
@@ -207,6 +225,26 @@ def render_stats(env: Environment, page: Page) -> list[dict]:
     return stats
 
 
+def og_pages(root: Path = ROOT) -> dict[str, str]:
+    """HTML 1200×630 untuk gambar pratinjau tautan, per nama file di static/og/ (lihat scripts/og_image.py)."""
+    env = environment(root / "templates")
+    template = env.get_template("og.html")
+    pages = {"home": template.render(heading=HOME_HEADING, text=HOME_TEXT, stats=[])}
+    for page in load_cases(root / "cases"):
+        stats = render_stats(env, page)[:3]
+        pages[page.case.slug] = template.render(
+            heading=page.case.meta["title"],
+            text=page.front["description"].removeprefix(f"{page.case.meta['title']}: "),
+            stats=stats,
+        )
+    return pages
+
+
+def og_image(root: Path, name: str) -> str | None:
+    """URL absolut gambar pratinjau bila sudah dibuat (static/og/<name>.png), selain itu None."""
+    return f"{BASE_URL}/assets/og/{name}.png" if (root / "static" / "og" / f"{name}.png").exists() else None
+
+
 def build(root: Path = ROOT, out: Path | None = None) -> Path:
     """Bangun seluruh situs dari root/cases ke out (bawaan root/site), menggantikan isinya."""
     out = out or root / "site"
@@ -233,13 +271,32 @@ def build(root: Path = ROOT, out: Path | None = None) -> Path:
                 stats=stats,
                 body=render_body(env, page),
                 path=f"/{page.case.slug}/",
+                og_image=og_image(root, page.case.slug),
             ),
         )
         cards.append({"page": page, "case": page.case.meta, "stats": stats[:3]})
 
-    write(out / "index.html", env.get_template("home.html").render(cards=cards, path="/"))
-    write(out / "404.html", env.get_template("404.html").render(path="/404.html"))
+    home = {"heading": HOME_HEADING, "text": HOME_TEXT}
+    write(
+        out / "index.html",
+        env.get_template("home.html").render(cards=cards, path="/", og_image=og_image(root, "home"), **home),
+    )
+    write(out / "404.html", env.get_template("404.html").render(path="/404.html", og_image=None))
+    urls = ["/", *(f"/{page.case.slug}/" for page in pages)]
+    write(out / "sitemap.xml", sitemap(urls))
+    write(out / "robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {BASE_URL}/sitemap.xml")
+    write(out / "_headers", HEADERS)
     return out
+
+
+def sitemap(urls: list[str]) -> str:
+    """Sitemap tanpa lastmod, supaya build tetap deterministik."""
+    entries = "\n".join(f"  <url><loc>{BASE_URL}{url}</loc></url>" for url in urls)
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{entries}\n</urlset>"
+    )
 
 
 def write(path: Path, text: str) -> None:

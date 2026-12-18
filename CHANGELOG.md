@@ -2,12 +2,28 @@
 
 | Tanggal | PR | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-18 | – | Fase 4 (bagian lokal): CI, `wrangler.jsonc`, og:image, sitemap, robots, header | [spesifikasi §4.1](docs/specs/warehouse-site.md) |
 | 2026-12-18 | – | Fase 3: grafik SVG saat build dan 10 temuan Pharmacy berbahasa Inggris (menunggu tinjauan pemilik), 59 tes | [spesifikasi §6–§7](docs/specs/warehouse-site.md) |
 | 2026-12-18 | – | Fase 2: generator situs (validasi kontrak, `value()`, format angka, beranda, halaman Pharmacy tanpa temuan), sinkronisasi data, 43 tes | [spesifikasi §4–§9](docs/specs/warehouse-site.md), [ADR 0003](docs/adr/0003-situs-statis-dari-generator-python.md) |
 | 2026-12-18 | – | Spesifikasi §5 disesuaikan dengan ekspor Pharmacy yang sudah jadi: tanpa `source_commit`, meta tabel dari dbt, daftar `analyses` | [spesifikasi §5](docs/specs/warehouse-site.md#5-kontrak-data-versi-1) |
 | 2026-12-18 | – | Fase 0: fondasi dokumen, spesifikasi situs, ADR 0001–0003 | [spesifikasi](docs/specs/warehouse-site.md), [ADR 0001](docs/adr/0001-satu-situs-wadah-banyak-kasus.md), [0002](docs/adr/0002-kontrak-data-ekspor-kasus.md), [0003](docs/adr/0003-situs-statis-dari-generator-python.md) |
 
 
+
+## 2026-12-18 — Fase 4 (bagian lokal): siap deploy
+
+### Ditambah
+
+- `.github/workflows/ci.yml`: ruff, pytest, build, dan cek bahwa `site/` yang di-commit sama dengan hasil build.
+- `wrangler.jsonc`: Worker `vvizh-warehouse` menyajikan `./site`, dengan halaman 404 kustom dan pengalihan ke garis miring akhir. Sudah dicoba dengan `wrangler dev`: rute, 404, header, dan aset berjalan.
+- Build menulis `site/_headers` (nosniff, referrer policy, larangan iframe, cache aset), `site/sitemap.xml`, dan `site/robots.txt`.
+- `scripts/og_image.py` dan `templates/og.html`: gambar pratinjau tautan 1200×630 untuk beranda dan setiap kasus, di-commit di `static/og/`. Halaman memakai `og:image` dan `twitter:card` bila gambarnya ada.
+- Tes: berkas deploy dan `og:image` (61 tes).
+- Spesifikasi §4.1: cara deploy dan langkah Cloudflare untuk pemilik.
+
+### Diubah
+
+- Judul dan teks beranda dipakai bersama oleh halaman dan gambar pratinjau.
 
 ## 2026-12-18 — Fase 3: grafik dan temuan
 

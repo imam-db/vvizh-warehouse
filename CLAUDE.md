@@ -7,7 +7,9 @@ Situs statis `warehouse.vvizh.com`, wadah kasus pemodelan data (ADR 0001). Gener
 - `uv run python scripts/sync_case.py <slug> --from ../<repo-kasus>` — salin `export/` repo kasus ke `cases/<slug>/data/` (repo kasus harus bersih)
 - `uv run python scripts/build.py` — bangun `site/`; jalankan sebelum setiap commit yang mengubah `cases/`, `templates/`, `static/` atau `src/`
 - `uv run pytest` dan `uv run ruff check .` / `uv run ruff format .`
-- Pratinjau: `uv run python -m http.server 5177 --directory site`
+- Pratinjau: `uv run python -m http.server 5177 --directory site`; seperti produksi: `npx wrangler dev`
+- `uv run python scripts/og_image.py` — buat ulang gambar pratinjau tautan (`static/og/`) bila judul, deskripsi, atau statistik pembuka berubah; butuh Chrome atau Edge
+- Deploy: Cloudflare Workers Builds dari `main` (spesifikasi §4.1). CI memastikan `site/` sesuai sumbernya
 
 ## Aturan
 

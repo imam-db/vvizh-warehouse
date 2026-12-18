@@ -66,6 +66,22 @@ flowchart LR
 3. `uv run python scripts/build.py` memvalidasi data, merender halaman, dan menulis `site/`.
 4. Commit dan push. Workers Builds men-deploy `site/` ([ADR 0003](../adr/0003-situs-statis-dari-generator-python.md)).
 
+### 4.1 Deploy (fase 4)
+
+- `wrangler.jsonc` menyajikan `./site` sebagai aset statis, dengan `not_found_handling: "404-page"` dan `html_handling: "auto-trailing-slash"` (`/pharmacy` dialihkan ke `/pharmacy/`). Tidak ada perintah build di Cloudflare: `site/` sudah di-commit dan dicek CI.
+- `scripts/build.py` juga menulis `site/_headers` (header keamanan dan cache untuk aset), `site/sitemap.xml` tanpa `lastmod` supaya tetap deterministik, dan `site/robots.txt`.
+- Gambar pratinjau tautan (`og:image`, 1200×630 PNG) dibuat `scripts/og_image.py` dari `templates/og.html` dengan Chrome atau Edge headless, lalu di-commit di `static/og/`. Tidak dijalankan di CI karena butuh browser. Tag `og:image` hanya muncul bila gambarnya ada.
+- CI (`.github/workflows/ci.yml`): `ruff`, `pytest`, build, lalu gagal bila `site/` berbeda dari yang di-commit.
+
+Langkah Cloudflare, dikerjakan pemilik setelah repo ada di GitHub:
+
+1. Dashboard Cloudflare → Workers & Pages → Create → Import a repository → `imam-db/vvizh-warehouse`, branch produksi `main`.
+2. Build command dikosongkan. Deploy command bawaan (`npx wrangler deploy`) membaca `wrangler.jsonc`.
+3. Worker `vvizh-warehouse` → Settings → Domains & Routes → Add → Custom domain `warehouse.vvizh.com`. Zona `vvizh.com` sudah di Cloudflare, jadi DNS dan sertifikat dibuat otomatis.
+4. Cek: `https://warehouse.vvizh.com/`, `/pharmacy/`, `/pharmacy` (dialihkan), halaman yang tidak ada (404), dan pratinjau tautan.
+
+Sebelum terbit, commit sumber data Pharmacy (`cases/pharmacy/data/SOURCE`) harus ada di GitHub. Bila belum, tautan "SQL on GitHub" mengarah ke 404.
+
 Struktur repo situs:
 
 ```
@@ -76,7 +92,9 @@ cases/<slug>/
     SOURCE         # repo, commit, tanggal sinkronisasi
 schemas/case-v1.schema.json, results-v1.schema.json
 templates/         # Jinja2: base, home, case, potongan per bagian
-scripts/build.py, sync_case.py
+scripts/build.py, sync_case.py, og_image.py
+static/            # CSS, favicon, og/<nama>.png
+.github/workflows/ci.yml
 src/warehouse_site/  # modul generator: muat data, format angka, grafik SVG
 site/              # hasil build, di-commit
 tests/
@@ -262,4 +280,4 @@ Catatan: di repo `pharmacy-warehouse`, push dan pull request tidak memicu GitHub
 - Teks Inggris setiap temuan disusun dari `analysis/README.md` (bahasa Indonesia) di repo kasus. Draf ditulis di fase 3 dan **menunggu tinjauan pemilik** sebelum terbit di fase 4.
 - Apakah dbt docs perlu dipindah ke `/pharmacy/docs/` supaya pengunjung tetap di satu domain? Ditunda sampai versi 1 terbit.
 - ~~Font: Google Fonts atau disajikan sendiri?~~ Diputuskan di fase 2: dimuat dari Google Fonts seperti vvizh.com, supaya sama persis dengan portfolio dan tanpa file font di repo. Bisa ditinjau ulang bila privasi atau kecepatan jadi masalah.
-- `og:image` belum ada: diagram arsitektur berupa SVG, yang tidak didukung sebagian besar layanan pratinjau tautan. Dikerjakan di fase 4 dengan WebP/PNG.
+- ~~`og:image` belum ada.~~ Diputuskan di fase 4: PNG per halaman dari `scripts/og_image.py`, lihat §4.1.

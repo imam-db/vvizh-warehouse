@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=DM+Serif+Display&display=block">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #060d0a; color: #e8e8e8; }
+  body { box-sizing: border-box; padding: 64px 72px; display: flex; flex-direction: column; font-family: "DM Sans", sans-serif;
+         background-image: linear-gradient(#1c2b23 1px, transparent 1px), linear-gradient(90deg, #1c2b23 1px, transparent 1px);
+         background-size: 48px 48px; background-position: -1px -1px; }
+  .brand { font: 500 26px/1 "DM Mono", monospace; letter-spacing: 0.02em; }
+  .brand .dot { color: #39ff8f; }
+  .brand .sub { color: #8a8a8a; text-transform: uppercase; font-size: 20px; letter-spacing: 0.12em; margin-left: 10px; }
+  h1 { font: 400 76px/1.05 "DM Serif Display", serif; margin: auto 0 20px; max-width: 980px; }
+  h1.long { font-size: 64px; }
+  p { font-size: 28px; line-height: 1.35; color: #b9b9b9; margin: 0 0 40px; max-width: 960px; }
+  dl { display: flex; gap: 56px; margin: 0; }
+  dt { font: 500 17px/1 "DM Mono", monospace; color: #8a8a8a; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+  dd { margin: 0; font: 500 36px/1 "DM Mono", monospace; color: #39ff8f; }
+</style>
+</head>
+<body>
+<div class="brand">vvizh<span class="dot">.</span><span class="sub">warehouse</span></div>
+<h1{% if heading | length > 50 %} class="long"{% endif %}>{{ heading }}</h1>
+<p>{{ text }}</p>
+{% if stats %}
+<dl>
+{% for stat in stats %}<div><dt>{{ stat.label }}</dt><dd>{{ stat.value }}</dd></div>{% endfor %}
+</dl>
+{% endif %}
+</body>
+</html>

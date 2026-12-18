@@ -134,3 +134,21 @@ def test_chart_without_a_finding_on_the_page_fails(site_root):
     page.write_text(page.read_text(encoding="utf-8").replace("{{ finding('01') }}", ""), encoding="utf-8")
     with pytest.raises(BuildError, match="tanpa finding"):
         build(site_root)
+
+
+def test_deploy_files_are_written(site_root):
+    out = build(site_root)
+    sitemap = (out / "sitemap.xml").read_text(encoding="utf-8")
+    assert "<loc>https://warehouse.vvizh.com/demo/</loc>" in sitemap
+    assert "<loc>https://warehouse.vvizh.com/pharmacy/</loc>" in sitemap
+    assert "Sitemap: https://warehouse.vvizh.com/sitemap.xml" in (out / "robots.txt").read_text(encoding="utf-8")
+    assert "X-Content-Type-Options: nosniff" in (out / "_headers").read_text(encoding="utf-8")
+
+
+def test_og_image_only_when_it_exists(site_root):
+    out = build(site_root)
+    pharmacy = (out / "pharmacy" / "index.html").read_text(encoding="utf-8")
+    demo = (out / "demo" / "index.html").read_text(encoding="utf-8")
+    assert '<meta property="og:image" content="https://warehouse.vvizh.com/assets/og/pharmacy.png">' in pharmacy
+    assert (out / "assets" / "og" / "pharmacy.png").is_file()
+    assert "og:image" not in demo  # kasus contoh belum punya gambar
