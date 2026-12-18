@@ -52,6 +52,31 @@ class Case:
             raise BuildError(f"{ref}: nilainya null")
         return result
 
+    def column(self, analysis: str, *, table: int, col: str, where: dict | None = None) -> list[float]:
+        """Semua nilai angka di satu kolom (baris yang cocok dengan `where`), untuk total, minimum, dan maksimum."""
+        data = self.table(analysis, table)
+        names = [c["name"] for c in data["columns"]]
+        for name in [col, *(where or {})]:
+            if name not in names:
+                raise BuildError(f"kolom {name!r} tidak ada di {analysis}/{table}; kolom yang ada: {', '.join(names)}")
+        picked = [
+            row[names.index(col)]
+            for row in data["rows"]
+            if all(row[names.index(k)] == v for k, v in (where or {}).items())
+        ]
+        if not picked or any(not isinstance(v, (int, float)) or isinstance(v, bool) for v in picked):
+            raise BuildError(f"kolom {col!r} di {analysis}/{table}: tidak ada baris cocok, atau ada nilai bukan angka")
+        return picked
+
+    def total(self, analysis: str, **kwargs) -> float:
+        return sum(self.column(analysis, **kwargs))
+
+    def lowest(self, analysis: str, **kwargs) -> float:
+        return min(self.column(analysis, **kwargs))
+
+    def highest(self, analysis: str, **kwargs) -> float:
+        return max(self.column(analysis, **kwargs))
+
     def rows(self, name: str) -> int:
         """Jumlah baris tabel marts `name` menurut case.json."""
         for table in self.meta["tables"]:

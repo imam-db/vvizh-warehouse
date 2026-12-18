@@ -1,0 +1,160 @@
+# Grafik temuan halaman Pharmacy. Bentuk berkas: lihat src/warehouse_site/findings.py.
+# Judul grafik adalah kalimat temuan (bahasa Inggris) dan muncul sebagai keterangan di bawahnya.
+
+[labels]
+"Vitamin & Suplemen" = "Vitamins & supplements"
+"Analgesik & Antipiretik" = "Pain & fever"
+"Antibiotik" = "Antibiotics"
+"Batuk & Flu" = "Cough & cold"
+"Saluran Cerna" = "Digestive"
+"Kulit" = "Skin"
+"Sistem Saraf" = "Nervous system"
+"Antidiabetes" = "Diabetes"
+"Obat Luar & P3K" = "First aid & topical"
+"Antialergi" = "Allergy"
+"Kardiovaskular" = "Cardiovascular"
+"Mata & THT" = "Eye, ear, nose & throat"
+"Imunomodulator" = "Immune support"
+"1 Champions" = "Champions"
+"2 Loyal" = "Loyal"
+"3 Baru / potensial" = "New / promising"
+"4 Berisiko hilang" = "At risk"
+"5 Tidur" = "Hibernating"
+"6 Perlu perhatian" = "Needs attention"
+"Januari" = "Jan"
+"Februari" = "Feb"
+"Maret" = "Mar"
+"April" = "Apr"
+"Mei" = "May"
+"Juni" = "Jun"
+"Juli" = "Jul"
+"Agustus" = "Aug"
+"September" = "Sep"
+"Oktober" = "Oct"
+"November" = "Nov"
+"Desember" = "Dec"
+"True" = "Short-dated on arrival"
+"False" = "Normal shelf life"
+
+[[charts]]
+finding = "01"
+table = 1
+type = "bars"
+title = "Share of each branch's stock value that expires within 90 days."
+label = "cabang"
+values = ["porsi_90_hari_pct"]
+format = "pct"
+highlight = ["YOG-01"]
+
+[[charts]]
+finding = "02"
+table = 2
+type = "bars"
+title = "Chance that a batch ends up expired, by its remaining shelf life when it arrived."
+label = "umur_pendek_saat_diterima"
+values = ["peluang_kedaluwarsa_pct"]
+format = "pct"
+highlight = ["True"]
+sort = "desc"
+
+[[charts]]
+finding = "02"
+table = 1
+type = "paired_bars"
+title = "Short-dated batches and expiry loss relative to purchases, per supplier. PBF-04 leads on both. Each measure is drawn to its own scale."
+label = "supplier"
+values = ["batch_umur_pendek_pct", "kerugian_per_pembelian_pct"]
+series = ["Short-dated batches", "Expiry loss / purchases"]
+format = "pct2"
+scale = "independent"
+
+[[charts]]
+finding = "03"
+table = 1
+type = "paired_bars"
+title = "Late deliveries and short deliveries are different suppliers' problems."
+label = "supplier"
+values = ["terlambat_pct", "kurang_kirim_pct"]
+series = ["PO lines late", "PO lines short-shipped"]
+format = "pct"
+
+[[charts]]
+finding = "03"
+table = 2
+type = "lines"
+title = "Share of PO lines delivered late, by order month. There is no rainy-season pattern."
+label = "nama_bulan"
+values = ["terlambat_pct"]
+series = ["Late"]
+format = "pct"
+
+[[charts]]
+finding = "04"
+table = 1
+type = "dumbbell"
+title = "Gross margin before and after the first price rise, per category."
+label = "kategori"
+values = ["margin_sebelum_pct", "margin_sesudah_pct"]
+series = ["Before", "After"]
+format = "pct"
+
+[[charts]]
+finding = "05"
+table = 1
+type = "heatmap"
+title = "Percent of each monthly cohort that shopped in month k after joining (M0 is the joining month)."
+label = "kohort"
+values = ["bulan_0", "bulan_1", "bulan_2", "bulan_3", "bulan_4", "bulan_5", "bulan_6"]
+columns = ["M0", "M1", "M2", "M3", "M4", "M5", "M6"]
+format = "num"
+
+[[charts]]
+finding = "06"
+table = 1
+type = "paired_bars"
+title = "Share of members and share of member revenue, by RFM segment."
+label = "segmen"
+values = ["member_pct", "pendapatan_pct"]
+series = ["Members", "Member revenue"]
+format = "pct"
+
+[[charts]]
+finding = "07"
+table = 1
+type = "bars"
+title = "The suggested transfers between stores, by stock value saved. Product names are as sold in Indonesia."
+label = "produk"
+values = ["nilai_diselamatkan_ribu"]
+format = "idr_thousand"
+sort = "desc"
+
+[[charts]]
+finding = "08"
+table = 2
+type = "lines"
+title = "Share of transactions per hour of the day (WIB), weekdays and weekends, all stores."
+label = "jam"
+values = ["hari_kerja_pct", "akhir_pekan_pct"]
+series = ["Weekdays", "Weekends"]
+format = "pct"
+x_format = "{:02d}"
+
+[[charts]]
+finding = "09"
+table = 1
+type = "bars"
+title = "Share of each store's transactions that reached the warehouse more than an hour late."
+label = "cabang"
+values = ["telat_pct"]
+format = "pct2"
+sort = "desc"
+
+[[charts]]
+finding = "10"
+table = 3
+type = "paired_bars"
+title = "Net sales for the two reclassified categories: the star schema's answer against the operational database's."
+label = "kategori"
+values = ["star", "oltp"]
+series = ["Star schema (category at sale)", "OLTP (category today)"]
+format = "idr"

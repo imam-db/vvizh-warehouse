@@ -119,6 +119,992 @@
 </table>
 </div>
 </div>
+<h2 id="findings">What the data says</h2>
+<p>Ten questions a pharmacy chain's managers would ask, each answered by one SQL query against the star schema. The data is simulated, so some findings say as much about the simulator as about pharmacies; those are called out rather than dressed up. Every number on this page is read from the query results at build time.</p>
+<h3 id="finding-01">Expiry risk is low, and it sits in slow sellers</h3>
+<p>Of Rp 613.5 million of stock at cost on 31 December, only Rp 3.3 million expires within 90 days. The central warehouse holds 44% of that amount, though only a small share of its much larger stock. The store with the highest share is YOG-01, at 2.7%. The largest single item is a diabetes tablet that sells slowly: 144 tablets across 2 branches, 89 days from expiry.</p>
+<p>First-expiry-first-out picking and a rule against shipping batches with under 30 days left keep the risk low. The next two findings look for where the remaining losses come from.</p>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 238" width="720" height="238" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>Share of each branch&#x27;s stock value that expires within 90 days.</title>
+<desc>Bar chart. YOG-01: 2.7%; JKT-02: 1.6%; SBY-01: 0.8%; SBY-02: 0.8%; BDG-02: 0.7%; GDG-01: 0.4%; JKT-01: 0.3%; BDG-01: 0.2%; JKT-03: 0%.</desc>
+<text x="50" y="16" text-anchor="end" fill="#e8e8e8">YOG-01</text>
+<rect x="60" y="5" width="610" height="16" rx="2" fill="#39ff8f"/>
+<text x="678" y="16" text-anchor="start" fill="#e8e8e8">2.7%</text>
+<text x="50" y="42" text-anchor="end" fill="#e8e8e8">JKT-02</text>
+<rect x="60" y="31" width="361.5" height="16" rx="2" fill="#39ff8f59"/>
+<text x="429.5" y="42" text-anchor="start" fill="#8a8a8a">1.6%</text>
+<text x="50" y="68" text-anchor="end" fill="#e8e8e8">SBY-01</text>
+<rect x="60" y="57" width="180.7" height="16" rx="2" fill="#39ff8f59"/>
+<text x="248.7" y="68" text-anchor="start" fill="#8a8a8a">0.8%</text>
+<text x="50" y="94" text-anchor="end" fill="#e8e8e8">SBY-02</text>
+<rect x="60" y="83" width="180.7" height="16" rx="2" fill="#39ff8f59"/>
+<text x="248.7" y="94" text-anchor="start" fill="#8a8a8a">0.8%</text>
+<text x="50" y="120" text-anchor="end" fill="#e8e8e8">BDG-02</text>
+<rect x="60" y="109" width="158.1" height="16" rx="2" fill="#39ff8f59"/>
+<text x="226.1" y="120" text-anchor="start" fill="#8a8a8a">0.7%</text>
+<text x="50" y="146" text-anchor="end" fill="#e8e8e8">GDG-01</text>
+<rect x="60" y="135" width="90.4" height="16" rx="2" fill="#39ff8f59"/>
+<text x="158.4" y="146" text-anchor="start" fill="#8a8a8a">0.4%</text>
+<text x="50" y="172" text-anchor="end" fill="#e8e8e8">JKT-01</text>
+<rect x="60" y="161" width="67.8" height="16" rx="2" fill="#39ff8f59"/>
+<text x="135.8" y="172" text-anchor="start" fill="#8a8a8a">0.3%</text>
+<text x="50" y="198" text-anchor="end" fill="#e8e8e8">BDG-01</text>
+<rect x="60" y="187" width="45.2" height="16" rx="2" fill="#39ff8f59"/>
+<text x="113.2" y="198" text-anchor="start" fill="#8a8a8a">0.2%</text>
+<text x="50" y="224" text-anchor="end" fill="#e8e8e8">JKT-03</text>
+<rect x="60" y="213" width="0" height="16" rx="2" fill="#39ff8f59"/>
+<text x="68" y="224" text-anchor="start" fill="#8a8a8a">0%</text>
+</svg></div>
+<figcaption>Share of each branch&#39;s stock value that expires within 90 days.</figcaption>
+</figure>
+<details class="finding-data">
+<summary>Query results (2 tables) · <a href="https://github.com/imam-db/pharmacy-warehouse/blob/30f88b2eb5c1c46d1111ea8de57e16dd876d1ca2/analysis/01_stok_mendekati_kedaluwarsa.sql">SQL on GitHub</a></summary>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 1</caption>
+  <thead><tr><th scope="col"><code>cabang</code></th><th scope="col"><code>tipe</code></th><th scope="col" class="num"><code>nilai_stok_juta</code></th><th scope="col" class="num"><code>exp_30_hari_juta</code></th><th scope="col" class="num"><code>exp_60_hari_juta</code></th><th scope="col" class="num"><code>exp_90_hari_juta</code></th><th scope="col" class="num"><code>porsi_90_hari_pct</code></th></tr></thead>
+  <tbody>
+    <tr><td>YOG-01</td><td>store</td><td class="num">23.8</td><td class="num">0.28</td><td class="num">0.64</td><td class="num">0.64</td><td class="num">2.7</td></tr>
+    <tr><td>JKT-02</td><td>store</td><td class="num">27.8</td><td class="num">0.31</td><td class="num">0.37</td><td class="num">0.44</td><td class="num">1.6</td></tr>
+    <tr><td>SBY-01</td><td>store</td><td class="num">27</td><td class="num">0.15</td><td class="num">0.22</td><td class="num">0.22</td><td class="num">0.8</td></tr>
+    <tr><td>SBY-02</td><td>store</td><td class="num">23.9</td><td class="num">0.14</td><td class="num">0.18</td><td class="num">0.18</td><td class="num">0.8</td></tr>
+    <tr><td>BDG-02</td><td>store</td><td class="num">28.5</td><td class="num">0</td><td class="num">0.14</td><td class="num">0.19</td><td class="num">0.7</td></tr>
+    <tr><td>GDG-01</td><td>warehouse</td><td class="num">383.8</td><td class="num">0.39</td><td class="num">0.39</td><td class="num">1.48</td><td class="num">0.4</td></tr>
+    <tr><td>JKT-01</td><td>store</td><td class="num">35.7</td><td class="num">0</td><td class="num">0.11</td><td class="num">0.11</td><td class="num">0.3</td></tr>
+    <tr><td>BDG-01</td><td>store</td><td class="num">37.5</td><td class="num">0.08</td><td class="num">0.08</td><td class="num">0.08</td><td class="num">0.2</td></tr>
+    <tr><td>JKT-03</td><td>store</td><td class="num">25.5</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 2</caption>
+  <thead><tr><th scope="col"><code>sku</code></th><th scope="col"><code>produk</code></th><th scope="col"><code>bentuk</code></th><th scope="col" class="num"><code>cabang</code></th><th scope="col" class="num"><code>qty</code></th><th scope="col" class="num"><code>hari_tercepat</code></th><th scope="col" class="num"><code>nilai_juta</code></th></tr></thead>
+  <tbody>
+    <tr><td>PRD-0107</td><td>Glimepirid 1 mg tablet</td><td>tablet</td><td class="num">2</td><td class="num">144</td><td class="num">89</td><td class="num">1.13</td></tr>
+    <tr><td>PRD-0080</td><td>Ketokonazol 200 mg tablet</td><td>tablet</td><td class="num">4</td><td class="num">55</td><td class="num">20</td><td class="num">0.71</td></tr>
+    <tr><td>PRD-0011</td><td>Natrium Diklofenak 1% gel</td><td>gel</td><td class="num">4</td><td class="num">17</td><td class="num">30</td><td class="num">0.41</td></tr>
+    <tr><td>PRD-0016</td><td>Kodein 20 mg tablet</td><td>tablet</td><td class="num">1</td><td class="num">7</td><td class="num">15</td><td class="num">0.18</td></tr>
+    <tr><td>PRD-0090</td><td>Ofloksasin 0,3% tetes telinga</td><td>tetes telinga</td><td class="num">3</td><td class="num">6</td><td class="num">38</td><td class="num">0.18</td></tr>
+    <tr><td>PRD-0040</td><td>Kotrimoksazol 240 mg/5 ml suspensi</td><td>suspensi</td><td class="num">3</td><td class="num">11</td><td class="num">56</td><td class="num">0.15</td></tr>
+    <tr><td>PRD-0042</td><td>Doksisiklin 100 mg kapsul</td><td>kapsul</td><td class="num">3</td><td class="num">13</td><td class="num">26</td><td class="num">0.15</td></tr>
+    <tr><td>PRD-0032</td><td>Amoksisilin 125 mg/5 ml sirup kering</td><td>sirup kering</td><td class="num">1</td><td class="num">7</td><td class="num">7</td><td class="num">0.1</td></tr>
+    <tr><td>PRD-0113</td><td>Setirizin 5 mg/5 ml sirup</td><td>sirup</td><td class="num">1</td><td class="num">5</td><td class="num">6</td><td class="num">0.1</td></tr>
+    <tr><td>PRD-0014</td><td>Tramadol 50 mg kapsul</td><td>kapsul</td><td class="num">1</td><td class="num">6</td><td class="num">86</td><td class="num">0.07</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<p class="note">Column names are the query's own (Indonesian), as exported from the case repository.</p>
+</details>
+<h3 id="finding-02">Short-dated deliveries cause most expiry losses</h3>
+<p>A batch that arrives with under 210 days of shelf life ends up expired 25.8% of the time. A batch with a normal shelf life expires 0.8% of the time, so a short-dated batch is 32 times as likely to be thrown away.</p>
+<p>PBF-04 sends the most short-dated batches (15.7% of what it delivers). It also has the highest expiry loss relative to purchases, 0.27%, against 0.09% for PBF-05. Expiry cost Rp 8.5 million over the year.</p>
+<p><strong>What to do:</strong> refuse batches with under 210 days left, or accept them only with a right of return, starting with PBF-04.</p>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 56" width="720" height="56" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>Chance that a batch ends up expired, by its remaining shelf life when it arrived.</title>
+<desc>Bar chart. Short-dated on arrival: 25.8%; Normal shelf life: 0.8%.</desc>
+<text x="165" y="16" text-anchor="end" fill="#e8e8e8">Short-dated on arrival</text>
+<rect x="175" y="5" width="488" height="16" rx="2" fill="#39ff8f"/>
+<text x="671" y="16" text-anchor="start" fill="#e8e8e8">25.8%</text>
+<text x="165" y="42" text-anchor="end" fill="#e8e8e8">Normal shelf life</text>
+<rect x="175" y="31" width="15.1" height="16" rx="2" fill="#39ff8f59"/>
+<text x="198.1" y="42" text-anchor="start" fill="#8a8a8a">0.8%</text>
+</svg></div>
+<figcaption>Chance that a batch ends up expired, by its remaining shelf life when it arrived.</figcaption>
+</figure>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 266" width="720" height="266" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>Short-dated batches and expiry loss relative to purchases, per supplier. PBF-04 leads on both. Each measure is drawn to its own scale.</title>
+<desc>Paired bar chart of Short-dated batches and Expiry loss / purchases, each scaled to its own maximum. PBF-04: 15.7% and 0.27%; PBF-01: 6.7% and 0.18%; PBF-02: 9.6% and 0.18%; PBF-03: 7.1% and 0.12%; PBF-05: 8.2% and 0.09%; PBF-06: 9.4% and 0.03%.</desc>
+<rect x="0" y="3" width="10" height="10" rx="2" fill="#39ff8f"/>
+<text x="16" y="12" text-anchor="start" fill="#8a8a8a">Short-dated batches</text>
+<rect x="180.6" y="3" width="10" height="10" rx="2" fill="#8a8a8a"/>
+<text x="196.6" y="12" text-anchor="start" fill="#8a8a8a">Expiry loss / purchases</text>
+<text x="50" y="46" text-anchor="end" fill="#e8e8e8">PBF-04</text>
+<rect x="60" y="30" width="610" height="13" rx="2" fill="#39ff8f"/>
+<text x="676" y="41" text-anchor="start" fill="#8a8a8a" font-size="11">15.7%</text>
+<rect x="60" y="46" width="610" height="13" rx="2" fill="#8a8a8a"/>
+<text x="676" y="57" text-anchor="start" fill="#8a8a8a" font-size="11">0.27%</text>
+<text x="50" y="86" text-anchor="end" fill="#e8e8e8">PBF-01</text>
+<rect x="60" y="70" width="260.3" height="13" rx="2" fill="#39ff8f"/>
+<text x="326.3" y="81" text-anchor="start" fill="#8a8a8a" font-size="11">6.7%</text>
+<rect x="60" y="86" width="406.7" height="13" rx="2" fill="#8a8a8a"/>
+<text x="472.7" y="97" text-anchor="start" fill="#8a8a8a" font-size="11">0.18%</text>
+<text x="50" y="126" text-anchor="end" fill="#e8e8e8">PBF-02</text>
+<rect x="60" y="110" width="373" height="13" rx="2" fill="#39ff8f"/>
+<text x="439" y="121" text-anchor="start" fill="#8a8a8a" font-size="11">9.6%</text>
+<rect x="60" y="126" width="406.7" height="13" rx="2" fill="#8a8a8a"/>
+<text x="472.7" y="137" text-anchor="start" fill="#8a8a8a" font-size="11">0.18%</text>
+<text x="50" y="166" text-anchor="end" fill="#e8e8e8">PBF-03</text>
+<rect x="60" y="150" width="275.9" height="13" rx="2" fill="#39ff8f"/>
+<text x="341.9" y="161" text-anchor="start" fill="#8a8a8a" font-size="11">7.1%</text>
+<rect x="60" y="166" width="271.1" height="13" rx="2" fill="#8a8a8a"/>
+<text x="337.1" y="177" text-anchor="start" fill="#8a8a8a" font-size="11">0.12%</text>
+<text x="50" y="206" text-anchor="end" fill="#e8e8e8">PBF-05</text>
+<rect x="60" y="190" width="318.6" height="13" rx="2" fill="#39ff8f"/>
+<text x="384.6" y="201" text-anchor="start" fill="#8a8a8a" font-size="11">8.2%</text>
+<rect x="60" y="206" width="203.3" height="13" rx="2" fill="#8a8a8a"/>
+<text x="269.3" y="217" text-anchor="start" fill="#8a8a8a" font-size="11">0.09%</text>
+<text x="50" y="246" text-anchor="end" fill="#e8e8e8">PBF-06</text>
+<rect x="60" y="230" width="365.2" height="13" rx="2" fill="#39ff8f"/>
+<text x="431.2" y="241" text-anchor="start" fill="#8a8a8a" font-size="11">9.4%</text>
+<rect x="60" y="246" width="67.8" height="13" rx="2" fill="#8a8a8a"/>
+<text x="133.8" y="257" text-anchor="start" fill="#8a8a8a" font-size="11">0.03%</text>
+</svg></div>
+<figcaption>Short-dated batches and expiry loss relative to purchases, per supplier. PBF-04 leads on both. Each measure is drawn to its own scale.</figcaption>
+</figure>
+<details class="finding-data">
+<summary>Query results (3 tables) · <a href="https://github.com/imam-db/pharmacy-warehouse/blob/30f88b2eb5c1c46d1111ea8de57e16dd876d1ca2/analysis/02_kerugian_kedaluwarsa.sql">SQL on GitHub</a></summary>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 1</caption>
+  <thead><tr><th scope="col"><code>supplier</code></th><th scope="col" class="num"><code>batch_diterima</code></th><th scope="col" class="num"><code>batch_umur_pendek_pct</code></th><th scope="col" class="num"><code>kejadian_kedaluwarsa</code></th><th scope="col" class="num"><code>qty_dibuang</code></th><th scope="col" class="num"><code>kerugian_juta</code></th><th scope="col" class="num"><code>kerugian_per_pembelian_pct</code></th></tr></thead>
+  <tbody>
+    <tr><td>PBF-04</td><td class="num">242</td><td class="num">15.7</td><td class="num">15</td><td class="num">113</td><td class="num">2.39</td><td class="num">0.27</td></tr>
+    <tr><td>PBF-01</td><td class="num">343</td><td class="num">6.7</td><td class="num">17</td><td class="num">97</td><td class="num">1.76</td><td class="num">0.18</td></tr>
+    <tr><td>PBF-02</td><td class="num">281</td><td class="num">9.6</td><td class="num">18</td><td class="num">110</td><td class="num">1.75</td><td class="num">0.18</td></tr>
+    <tr><td>PBF-03</td><td class="num">226</td><td class="num">7.1</td><td class="num">15</td><td class="num">82</td><td class="num">1.11</td><td class="num">0.12</td></tr>
+    <tr><td>PBF-05</td><td class="num">267</td><td class="num">8.2</td><td class="num">12</td><td class="num">56</td><td class="num">1.08</td><td class="num">0.09</td></tr>
+    <tr><td>PBF-06</td><td class="num">266</td><td class="num">9.4</td><td class="num">5</td><td class="num">25</td><td class="num">0.4</td><td class="num">0.03</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 2</caption>
+  <thead><tr><th scope="col"><code>umur_pendek_saat_diterima</code></th><th scope="col" class="num"><code>batch</code></th><th scope="col" class="num"><code>batch_kedaluwarsa</code></th><th scope="col" class="num"><code>peluang_kedaluwarsa_pct</code></th></tr></thead>
+  <tbody>
+    <tr><td>no</td><td class="num">1,474</td><td class="num">12</td><td class="num">0.8</td></tr>
+    <tr><td>yes</td><td class="num">151</td><td class="num">39</td><td class="num">25.8</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 3</caption>
+  <thead><tr><th scope="col"><code>kategori</code></th><th scope="col"><code>bentuk</code></th><th scope="col" class="num"><code>kejadian</code></th><th scope="col" class="num"><code>kerugian_juta</code></th></tr></thead>
+  <tbody>
+    <tr><td>Kardiovaskular</td><td>tablet</td><td class="num">11</td><td class="num">1.13</td></tr>
+    <tr><td>Sistem Saraf</td><td>tablet</td><td class="num">9</td><td class="num">0.98</td></tr>
+    <tr><td>Antialergi</td><td>tablet</td><td class="num">6</td><td class="num">0.9</td></tr>
+    <tr><td>Kulit</td><td>krim</td><td class="num">10</td><td class="num">0.81</td></tr>
+    <tr><td>Batuk &amp; Flu</td><td>inhaler</td><td class="num">1</td><td class="num">0.79</td></tr>
+    <tr><td>Vitamin &amp; Suplemen</td><td>kapsul</td><td class="num">1</td><td class="num">0.65</td></tr>
+    <tr><td>Saluran Cerna</td><td>tablet</td><td class="num">5</td><td class="num">0.48</td></tr>
+    <tr><td>Antidiabetes</td><td>tablet</td><td class="num">5</td><td class="num">0.42</td></tr>
+    <tr><td>Antialergi</td><td>sirup</td><td class="num">2</td><td class="num">0.36</td></tr>
+    <tr><td>Analgesik &amp; Antipiretik</td><td>gel</td><td class="num">2</td><td class="num">0.27</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<p class="note">Column names are the query's own (Indonesian), as exported from the case repository.</p>
+</details>
+<h3 id="finding-03">Suppliers fail in different ways</h3>
+<p>PBF-04 is the slowest: 4.5 days on average against a promised 4, and 24.7% of its order lines arrive late. PBF-03 is rarely late but short-ships most often (10.7% of lines), and the missing goods take about 4 more days to come.</p>
+<p>Late deliveries vary from 2.7% to 18.9% a month with no rainy-season pattern: January to March are among the lowest months. The simulator does not model seasons in delivery, and with a few dozen orders a month, swings this size are within chance.</p>
+<p>One lesson from writing this query: the first version showed most December orders arriving late. The culprit was opening-stock orders from December of the year before, grouped into the same month because the query grouped by month without the year. The query now keeps to the simulated year.</p>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 266" width="720" height="266" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>Late deliveries and short deliveries are different suppliers&#x27; problems.</title>
+<desc>Paired bar chart of PO lines late and PO lines short-shipped. PBF-04: 24.7% and 10.2%; PBF-02: 13.8% and 4.4%; PBF-03: 8.9% and 10.7%; PBF-01: 6.4% and 3.6%; PBF-06: 5.6% and 3.3%; PBF-05: 4.9% and 7.8%.</desc>
+<rect x="0" y="3" width="10" height="10" rx="2" fill="#39ff8f"/>
+<text x="16" y="12" text-anchor="start" fill="#8a8a8a">PO lines late</text>
+<rect x="136.2" y="3" width="10" height="10" rx="2" fill="#8a8a8a"/>
+<text x="152.2" y="12" text-anchor="start" fill="#8a8a8a">PO lines short-shipped</text>
+<text x="50" y="46" text-anchor="end" fill="#e8e8e8">PBF-04</text>
+<rect x="60" y="30" width="610" height="13" rx="2" fill="#39ff8f"/>
+<text x="676" y="41" text-anchor="start" fill="#8a8a8a" font-size="11">24.7%</text>
+<rect x="60" y="46" width="251.9" height="13" rx="2" fill="#8a8a8a"/>
+<text x="317.9" y="57" text-anchor="start" fill="#8a8a8a" font-size="11">10.2%</text>
+<text x="50" y="86" text-anchor="end" fill="#e8e8e8">PBF-02</text>
+<rect x="60" y="70" width="340.8" height="13" rx="2" fill="#39ff8f"/>
+<text x="406.8" y="81" text-anchor="start" fill="#8a8a8a" font-size="11">13.8%</text>
+<rect x="60" y="86" width="108.7" height="13" rx="2" fill="#8a8a8a"/>
+<text x="174.7" y="97" text-anchor="start" fill="#8a8a8a" font-size="11">4.4%</text>
+<text x="50" y="126" text-anchor="end" fill="#e8e8e8">PBF-03</text>
+<rect x="60" y="110" width="219.8" height="13" rx="2" fill="#39ff8f"/>
+<text x="285.8" y="121" text-anchor="start" fill="#8a8a8a" font-size="11">8.9%</text>
+<rect x="60" y="126" width="264.3" height="13" rx="2" fill="#8a8a8a"/>
+<text x="330.3" y="137" text-anchor="start" fill="#8a8a8a" font-size="11">10.7%</text>
+<text x="50" y="166" text-anchor="end" fill="#e8e8e8">PBF-01</text>
+<rect x="60" y="150" width="158.1" height="13" rx="2" fill="#39ff8f"/>
+<text x="224.1" y="161" text-anchor="start" fill="#8a8a8a" font-size="11">6.4%</text>
+<rect x="60" y="166" width="88.9" height="13" rx="2" fill="#8a8a8a"/>
+<text x="154.9" y="177" text-anchor="start" fill="#8a8a8a" font-size="11">3.6%</text>
+<text x="50" y="206" text-anchor="end" fill="#e8e8e8">PBF-06</text>
+<rect x="60" y="190" width="138.3" height="13" rx="2" fill="#39ff8f"/>
+<text x="204.3" y="201" text-anchor="start" fill="#8a8a8a" font-size="11">5.6%</text>
+<rect x="60" y="206" width="81.5" height="13" rx="2" fill="#8a8a8a"/>
+<text x="147.5" y="217" text-anchor="start" fill="#8a8a8a" font-size="11">3.3%</text>
+<text x="50" y="246" text-anchor="end" fill="#e8e8e8">PBF-05</text>
+<rect x="60" y="230" width="121" height="13" rx="2" fill="#39ff8f"/>
+<text x="187" y="241" text-anchor="start" fill="#8a8a8a" font-size="11">4.9%</text>
+<rect x="60" y="246" width="192.6" height="13" rx="2" fill="#8a8a8a"/>
+<text x="258.6" y="257" text-anchor="start" fill="#8a8a8a" font-size="11">7.8%</text>
+</svg></div>
+<figcaption>Late deliveries and short deliveries are different suppliers&#39; problems.</figcaption>
+</figure>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 280" width="720" height="280" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>Share of PO lines delivered late, by order month. There is no rainy-season pattern.</title>
+<desc>Line chart. Late: Jan 2.9%, Feb 5.1%, Mar 9.5%, Apr 6%, May 10.8%, Jun 8.2%, Jul 17.3%, Aug 2.7%, Sep 15.9%, Oct 12%, Nov 17.1%, Dec 18.9%.</desc>
+<rect x="0" y="3" width="10" height="10" rx="2" fill="#39ff8f"/>
+<text x="16" y="12" text-anchor="start" fill="#8a8a8a">Late</text>
+<line x1="56" y1="254" x2="704" y2="254" stroke="#1c2b23"/>
+<text x="48" y="258" text-anchor="end" fill="#8a8a8a" font-size="11">0%</text>
+<line x1="56" y1="199" x2="704" y2="199" stroke="#1c2b23"/>
+<text x="48" y="203" text-anchor="end" fill="#8a8a8a" font-size="11">5%</text>
+<line x1="56" y1="144" x2="704" y2="144" stroke="#1c2b23"/>
+<text x="48" y="148" text-anchor="end" fill="#8a8a8a" font-size="11">10%</text>
+<line x1="56" y1="89" x2="704" y2="89" stroke="#1c2b23"/>
+<text x="48" y="93" text-anchor="end" fill="#8a8a8a" font-size="11">15%</text>
+<line x1="56" y1="34" x2="704" y2="34" stroke="#1c2b23"/>
+<text x="48" y="38" text-anchor="end" fill="#8a8a8a" font-size="11">20%</text>
+<text x="56" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">Jan</text>
+<text x="114.9" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">Feb</text>
+<text x="173.8" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">Mar</text>
+<text x="232.7" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">Apr</text>
+<text x="291.6" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">May</text>
+<text x="350.5" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">Jun</text>
+<text x="409.5" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">Jul</text>
+<text x="468.4" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">Aug</text>
+<text x="527.3" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">Sep</text>
+<text x="586.2" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">Oct</text>
+<text x="645.1" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">Nov</text>
+<text x="704" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">Dec</text>
+<polyline points="56,222.1 114.9,197.9 173.8,149.5 232.7,188 291.6,135.2 350.5,163.8 409.5,63.7 468.4,224.3 527.3,79.1 586.2,122 645.1,65.9 704,46.1" fill="none" stroke="#39ff8f" stroke-width="2"/>
+</svg></div>
+<figcaption>Share of PO lines delivered late, by order month. There is no rainy-season pattern.</figcaption>
+</figure>
+<details class="finding-data">
+<summary>Query results (2 tables) · <a href="https://github.com/imam-db/pharmacy-warehouse/blob/30f88b2eb5c1c46d1111ea8de57e16dd876d1ca2/analysis/03_kinerja_supplier.sql">SQL on GitHub</a></summary>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 1</caption>
+  <thead><tr><th scope="col"><code>supplier</code></th><th scope="col" class="num"><code>lead_janji_hari</code></th><th scope="col" class="num"><code>baris_po</code></th><th scope="col" class="num"><code>lead_rata2_hari</code></th><th scope="col" class="num"><code>lead_p90_hari</code></th><th scope="col" class="num"><code>terlambat_pct</code></th><th scope="col" class="num"><code>rata2_hari_telat</code></th><th scope="col" class="num"><code>kurang_kirim_pct</code></th><th scope="col" class="num"><code>hari_menunggu_sisa</code></th><th scope="col" class="num"><code>hari_sampai_bayar</code></th></tr></thead>
+  <tbody>
+    <tr><td>PBF-04</td><td class="num">4</td><td class="num">186</td><td class="num">4.5</td><td class="num">7</td><td class="num">24.7</td><td class="num">2.8</td><td class="num">10.2</td><td class="num">4.3</td><td class="num">30</td></tr>
+    <tr><td>PBF-02</td><td class="num">3</td><td class="num">225</td><td class="num">3.2</td><td class="num">4</td><td class="num">13.8</td><td class="num">2.6</td><td class="num">4.4</td><td class="num">2.7</td><td class="num">30</td></tr>
+    <tr><td>PBF-03</td><td class="num">3</td><td class="num">168</td><td class="num">3.1</td><td class="num">3</td><td class="num">8.9</td><td class="num">3.6</td><td class="num">10.7</td><td class="num">3.9</td><td class="num">30</td></tr>
+    <tr><td>PBF-01</td><td class="num">2</td><td class="num">280</td><td class="num">2</td><td class="num">2</td><td class="num">6.4</td><td class="num">2.8</td><td class="num">3.6</td><td class="num">3.9</td><td class="num">30</td></tr>
+    <tr><td>PBF-06</td><td class="num">2</td><td class="num">215</td><td class="num">2</td><td class="num">2</td><td class="num">5.6</td><td class="num">2.7</td><td class="num">3.3</td><td class="num">4.1</td><td class="num">30</td></tr>
+    <tr><td>PBF-05</td><td class="num">4</td><td class="num">205</td><td class="num">4</td><td class="num">4</td><td class="num">4.9</td><td class="num">3.3</td><td class="num">7.8</td><td class="num">4.2</td><td class="num">30</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 2</caption>
+  <thead><tr><th scope="col" class="num"><code>bulan</code></th><th scope="col"><code>nama_bulan</code></th><th scope="col"><code>musim_hujan</code></th><th scope="col" class="num"><code>baris_po</code></th><th scope="col" class="num"><code>lead_rata2_hari</code></th><th scope="col" class="num"><code>terlambat_pct</code></th></tr></thead>
+  <tbody>
+    <tr><td class="num">1</td><td>Januari</td><td>yes</td><td class="num">137</td><td class="num">2.69</td><td class="num">2.9</td></tr>
+    <tr><td class="num">2</td><td>Februari</td><td>yes</td><td class="num">99</td><td class="num">2.98</td><td class="num">5.1</td></tr>
+    <tr><td class="num">3</td><td>Maret</td><td>yes</td><td class="num">105</td><td class="num">3.11</td><td class="num">9.5</td></tr>
+    <tr><td class="num">4</td><td>April</td><td>no</td><td class="num">100</td><td class="num">2.9</td><td class="num">6</td></tr>
+    <tr><td class="num">5</td><td>Mei</td><td>no</td><td class="num">111</td><td class="num">3.04</td><td class="num">10.8</td></tr>
+    <tr><td class="num">6</td><td>Juni</td><td>no</td><td class="num">98</td><td class="num">3.02</td><td class="num">8.2</td></tr>
+    <tr><td class="num">7</td><td>Juli</td><td>no</td><td class="num">104</td><td class="num">3.24</td><td class="num">17.3</td></tr>
+    <tr><td class="num">8</td><td>Agustus</td><td>no</td><td class="num">110</td><td class="num">2.75</td><td class="num">2.7</td></tr>
+    <tr><td class="num">9</td><td>September</td><td>no</td><td class="num">107</td><td class="num">3.24</td><td class="num">15.9</td></tr>
+    <tr><td class="num">10</td><td>Oktober</td><td>no</td><td class="num">108</td><td class="num">3.02</td><td class="num">12</td></tr>
+    <tr><td class="num">11</td><td>November</td><td>yes</td><td class="num">105</td><td class="num">3.31</td><td class="num">17.1</td></tr>
+    <tr><td class="num">12</td><td>Desember</td><td>yes</td><td class="num">95</td><td class="num">3.27</td><td class="num">18.9</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<p class="note">Column names are the query's own (Indonesian), as exported from the case repository.</p>
+</details>
+<h3 id="finding-04">Price rises lift margin; the history makes that measurable</h3>
+<p>For the 66 products that went up in price, gross margin rose in every category, for example pain and fever from 28.4% to 34.7%, and skin from 29.9% to 37%. Daily volume moved between -10.1% and +8.7% with no consistent direction. The simulator has no price elasticity, so that is noise; on real data the same query would show whether higher prices cost sales.</p>
+<p>The before-and-after split is possible only because every sales line points at the product version in force that day. If <code>dim_product</code> kept only the latest price (SCD Type 1), the year's revenue would read Rp 8.18 billion instead of Rp 7.92 billion, overstated by 3.3%.</p>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 370" width="720" height="370" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>Gross margin before and after the first price rise, per category.</title>
+<desc>Dumbbell chart from Before to After. Vitamins &amp; supplements: 30.2% to 31.4%; Pain &amp; fever: 28.4% to 34.7%; Antibiotics: 30.7% to 36%; Cough &amp; cold: 33.7% to 36.8%; Digestive: 33.2% to 36.6%; Skin: 29.9% to 37%; Nervous system: 28.2% to 33.8%; Diabetes: 27.6% to 33.5%; First aid &amp; topical: 28% to 31.5%; Allergy: 35.9% to 36.7%; Cardiovascular: 26.5% to 27.7%; Eye, ear, nose &amp; throat: 24.3% to 28.9%; Immune support: 32.7% to 35.8%.</desc>
+<rect x="0" y="3" width="10" height="10" rx="2" fill="#8a8a8a"/>
+<text x="16" y="12" text-anchor="start" fill="#8a8a8a">Before</text>
+<rect x="84.4" y="3" width="10" height="10" rx="2" fill="#39ff8f"/>
+<text x="100.4" y="12" text-anchor="start" fill="#8a8a8a">After</text>
+<text x="172" y="43" text-anchor="end" fill="#e8e8e8">Vitamins &amp; supplements</text>
+<line x1="378.7" y1="39" x2="411.5" y2="39" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="378.7" cy="39" r="5" fill="#8a8a8a"/>
+<circle cx="411.5" cy="39" r="5" fill="#39ff8f"/>
+<text x="718" y="43" text-anchor="end" fill="#8a8a8a">30.2% → 31.4%</text>
+<text x="172" y="69" text-anchor="end" fill="#e8e8e8">Pain &amp; fever</text>
+<line x1="329.6" y1="65" x2="501.5" y2="65" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="329.6" cy="65" r="5" fill="#8a8a8a"/>
+<circle cx="501.5" cy="65" r="5" fill="#39ff8f"/>
+<text x="718" y="69" text-anchor="end" fill="#8a8a8a">28.4% → 34.7%</text>
+<text x="172" y="95" text-anchor="end" fill="#e8e8e8">Antibiotics</text>
+<line x1="392.4" y1="91" x2="537" y2="91" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="392.4" cy="91" r="5" fill="#8a8a8a"/>
+<circle cx="537" cy="91" r="5" fill="#39ff8f"/>
+<text x="718" y="95" text-anchor="end" fill="#8a8a8a">30.7% → 36%</text>
+<text x="172" y="121" text-anchor="end" fill="#e8e8e8">Cough &amp; cold</text>
+<line x1="474.2" y1="117" x2="558.8" y2="117" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="474.2" cy="117" r="5" fill="#8a8a8a"/>
+<circle cx="558.8" cy="117" r="5" fill="#39ff8f"/>
+<text x="718" y="121" text-anchor="end" fill="#8a8a8a">33.7% → 36.8%</text>
+<text x="172" y="147" text-anchor="end" fill="#e8e8e8">Digestive</text>
+<line x1="460.6" y1="143" x2="553.4" y2="143" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="460.6" cy="143" r="5" fill="#8a8a8a"/>
+<circle cx="553.4" cy="143" r="5" fill="#39ff8f"/>
+<text x="718" y="147" text-anchor="end" fill="#8a8a8a">33.2% → 36.6%</text>
+<text x="172" y="173" text-anchor="end" fill="#e8e8e8">Skin</text>
+<line x1="370.5" y1="169" x2="564.3" y2="169" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="370.5" cy="169" r="5" fill="#8a8a8a"/>
+<circle cx="564.3" cy="169" r="5" fill="#39ff8f"/>
+<text x="718" y="173" text-anchor="end" fill="#8a8a8a">29.9% → 37%</text>
+<text x="172" y="199" text-anchor="end" fill="#e8e8e8">Nervous system</text>
+<line x1="324.1" y1="195" x2="477" y2="195" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="324.1" cy="195" r="5" fill="#8a8a8a"/>
+<circle cx="477" cy="195" r="5" fill="#39ff8f"/>
+<text x="718" y="199" text-anchor="end" fill="#8a8a8a">28.2% → 33.8%</text>
+<text x="172" y="225" text-anchor="end" fill="#e8e8e8">Diabetes</text>
+<line x1="307.8" y1="221" x2="468.8" y2="221" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="307.8" cy="221" r="5" fill="#8a8a8a"/>
+<circle cx="468.8" cy="221" r="5" fill="#39ff8f"/>
+<text x="718" y="225" text-anchor="end" fill="#8a8a8a">27.6% → 33.5%</text>
+<text x="172" y="251" text-anchor="end" fill="#e8e8e8">First aid &amp; topical</text>
+<line x1="318.7" y1="247" x2="414.2" y2="247" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="318.7" cy="247" r="5" fill="#8a8a8a"/>
+<circle cx="414.2" cy="247" r="5" fill="#39ff8f"/>
+<text x="718" y="251" text-anchor="end" fill="#8a8a8a">28% → 31.5%</text>
+<text x="172" y="277" text-anchor="end" fill="#e8e8e8">Allergy</text>
+<line x1="534.3" y1="273" x2="556.1" y2="273" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="534.3" cy="273" r="5" fill="#8a8a8a"/>
+<circle cx="556.1" cy="273" r="5" fill="#39ff8f"/>
+<text x="718" y="277" text-anchor="end" fill="#8a8a8a">35.9% → 36.7%</text>
+<text x="172" y="303" text-anchor="end" fill="#e8e8e8">Cardiovascular</text>
+<line x1="277.8" y1="299" x2="310.5" y2="299" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="277.8" cy="299" r="5" fill="#8a8a8a"/>
+<circle cx="310.5" cy="299" r="5" fill="#39ff8f"/>
+<text x="718" y="303" text-anchor="end" fill="#8a8a8a">26.5% → 27.7%</text>
+<text x="172" y="329" text-anchor="end" fill="#e8e8e8">Eye, ear, nose &amp; throat</text>
+<line x1="217.7" y1="325" x2="343.2" y2="325" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="217.7" cy="325" r="5" fill="#8a8a8a"/>
+<circle cx="343.2" cy="325" r="5" fill="#39ff8f"/>
+<text x="718" y="329" text-anchor="end" fill="#8a8a8a">24.3% → 28.9%</text>
+<text x="172" y="355" text-anchor="end" fill="#e8e8e8">Immune support</text>
+<line x1="446.9" y1="351" x2="531.5" y2="351" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="446.9" cy="351" r="5" fill="#8a8a8a"/>
+<circle cx="531.5" cy="351" r="5" fill="#39ff8f"/>
+<text x="718" y="355" text-anchor="end" fill="#8a8a8a">32.7% → 35.8%</text>
+</svg></div>
+<figcaption>Gross margin before and after the first price rise, per category.</figcaption>
+</figure>
+<details class="finding-data">
+<summary>Query results (2 tables) · <a href="https://github.com/imam-db/pharmacy-warehouse/blob/30f88b2eb5c1c46d1111ea8de57e16dd876d1ca2/analysis/04_margin_kenaikan_harga.sql">SQL on GitHub</a></summary>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 1</caption>
+  <thead><tr><th scope="col"><code>kategori</code></th><th scope="col" class="num"><code>produk_naik_harga</code></th><th scope="col" class="num"><code>margin_sebelum_pct</code></th><th scope="col" class="num"><code>margin_sesudah_pct</code></th><th scope="col" class="num"><code>qty_per_hari_sebelum</code></th><th scope="col" class="num"><code>qty_per_hari_sesudah</code></th><th scope="col" class="num"><code>perubahan_volume_pct</code></th></tr></thead>
+  <tbody>
+    <tr><td>Vitamin &amp; Suplemen</td><td class="num">8</td><td class="num">30.2</td><td class="num">31.4</td><td class="num">112.6</td><td class="num">110.8</td><td class="num">-1.6</td></tr>
+    <tr><td>Analgesik &amp; Antipiretik</td><td class="num">7</td><td class="num">28.4</td><td class="num">34.7</td><td class="num">90.7</td><td class="num">86.4</td><td class="num">-4.7</td></tr>
+    <tr><td>Antibiotik</td><td class="num">7</td><td class="num">30.7</td><td class="num">36</td><td class="num">18.8</td><td class="num">16.9</td><td class="num">-10.1</td></tr>
+    <tr><td>Batuk &amp; Flu</td><td class="num">7</td><td class="num">33.7</td><td class="num">36.8</td><td class="num">182.1</td><td class="num">190</td><td class="num">4.3</td></tr>
+    <tr><td>Saluran Cerna</td><td class="num">7</td><td class="num">33.2</td><td class="num">36.6</td><td class="num">49</td><td class="num">49.4</td><td class="num">0.9</td></tr>
+    <tr><td>Kulit</td><td class="num">6</td><td class="num">29.9</td><td class="num">37</td><td class="num">23.3</td><td class="num">23.7</td><td class="num">1.4</td></tr>
+    <tr><td>Sistem Saraf</td><td class="num">6</td><td class="num">28.2</td><td class="num">33.8</td><td class="num">7.7</td><td class="num">7.9</td><td class="num">1.8</td></tr>
+    <tr><td>Antidiabetes</td><td class="num">5</td><td class="num">27.6</td><td class="num">33.5</td><td class="num">16.5</td><td class="num">16.2</td><td class="num">-1.6</td></tr>
+    <tr><td>Obat Luar &amp; P3K</td><td class="num">5</td><td class="num">28</td><td class="num">31.5</td><td class="num">106.7</td><td class="num">116</td><td class="num">8.7</td></tr>
+    <tr><td>Antialergi</td><td class="num">3</td><td class="num">35.9</td><td class="num">36.7</td><td class="num">14.7</td><td class="num">15</td><td class="num">2</td></tr>
+    <tr><td>Kardiovaskular</td><td class="num">2</td><td class="num">26.5</td><td class="num">27.7</td><td class="num">8.4</td><td class="num">8.8</td><td class="num">4.6</td></tr>
+    <tr><td>Mata &amp; THT</td><td class="num">2</td><td class="num">24.3</td><td class="num">28.9</td><td class="num">16.5</td><td class="num">16.1</td><td class="num">-2.4</td></tr>
+    <tr><td>Imunomodulator</td><td class="num">1</td><td class="num">32.7</td><td class="num">35.8</td><td class="num">12.1</td><td class="num">12.1</td><td class="num">-0.4</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 2</caption>
+  <thead><tr><th scope="col" class="num"><code>pendapatan_aktual_miliar</code></th><th scope="col" class="num"><code>pendapatan_harga_terbaru_miliar</code></th><th scope="col" class="num"><code>selisih_pct</code></th></tr></thead>
+  <tbody>
+    <tr><td class="num">7.92</td><td class="num">8.18</td><td class="num">3.34</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<p class="note">Column names are the query's own (Indonesian), as exported from the case repository.</p>
+</details>
+<h3 id="finding-05">Member retention declines steadily, the same for every cohort</h3>
+<p>Month 1 retention (71%–78%) is higher than month 0 (51%–66%) because month 0 is a partial month: members join part-way through it. From there retention falls steadily, to 32%–38% by month 6. The cohorts look alike, slightly lower for later ones, so a welcome programme for new members need not vary by sign-up month.</p>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 206" width="720" height="206" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>Percent of each monthly cohort that shopped in month k after joining (M0 is the joining month).</title>
+<desc>Heatmap. 2025-01: M0 66.1, M1 77.2, M2 69.9, M3 58.6, M4 48.9, M5 40.9, M6 37.6; 2025-02: M0 60.9, M1 78, M2 64, M3 58.8, M4 48.4, M5 42, M6 36.3; 2025-03: M0 55.9, M1 75, M2 65.3, M3 55.7, M4 48.1, M5 42.5, M6 33; 2025-04: M0 57.6, M1 72.1, M2 64.5, M3 55.7, M4 46.8, M5 41.2, M6 35.5; 2025-05: M0 53.4, M1 71.4, M2 61.8, M3 57.1, M4 48.4, M5 43.3, M6 35.4; 2025-06: M0 50.8, M1 71.3, M2 60.3, M3 50.3, M4 39.5, M5 38.7, M6 32.4.</desc>
+<text x="110.9" y="14" text-anchor="middle" fill="#8a8a8a">M0</text>
+<text x="204.6" y="14" text-anchor="middle" fill="#8a8a8a">M1</text>
+<text x="298.3" y="14" text-anchor="middle" fill="#8a8a8a">M2</text>
+<text x="392" y="14" text-anchor="middle" fill="#8a8a8a">M3</text>
+<text x="485.7" y="14" text-anchor="middle" fill="#8a8a8a">M4</text>
+<text x="579.4" y="14" text-anchor="middle" fill="#8a8a8a">M5</text>
+<text x="673.1" y="14" text-anchor="middle" fill="#8a8a8a">M6</text>
+<text x="54" y="43" text-anchor="end" fill="#e8e8e8">2025-01</text>
+<rect x="65" y="25" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.77"/>
+<text x="110.9" y="43" text-anchor="middle" fill="#060d0a">66.1</text>
+<rect x="158.7" y="25" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.98"/>
+<text x="204.6" y="43" text-anchor="middle" fill="#060d0a">77.2</text>
+<rect x="252.4" y="25" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.84"/>
+<text x="298.3" y="43" text-anchor="middle" fill="#060d0a">69.9</text>
+<rect x="346.1" y="25" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.63"/>
+<text x="392" y="43" text-anchor="middle" fill="#060d0a">58.6</text>
+<rect x="439.9" y="25" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.44"/>
+<text x="485.7" y="43" text-anchor="middle" fill="#e8e8e8">48.9</text>
+<rect x="533.6" y="25" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.28"/>
+<text x="579.4" y="43" text-anchor="middle" fill="#e8e8e8">40.9</text>
+<rect x="627.3" y="25" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.22"/>
+<text x="673.1" y="43" text-anchor="middle" fill="#e8e8e8">37.6</text>
+<text x="54" y="73" text-anchor="end" fill="#e8e8e8">2025-02</text>
+<rect x="65" y="55" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.67"/>
+<text x="110.9" y="73" text-anchor="middle" fill="#060d0a">60.9</text>
+<rect x="158.7" y="55" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="1.00"/>
+<text x="204.6" y="73" text-anchor="middle" fill="#060d0a">78</text>
+<rect x="252.4" y="55" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.73"/>
+<text x="298.3" y="73" text-anchor="middle" fill="#060d0a">64</text>
+<rect x="346.1" y="55" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.63"/>
+<text x="392" y="73" text-anchor="middle" fill="#060d0a">58.8</text>
+<rect x="439.9" y="55" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.43"/>
+<text x="485.7" y="73" text-anchor="middle" fill="#e8e8e8">48.4</text>
+<rect x="533.6" y="55" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.31"/>
+<text x="579.4" y="73" text-anchor="middle" fill="#e8e8e8">42</text>
+<rect x="627.3" y="55" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.20"/>
+<text x="673.1" y="73" text-anchor="middle" fill="#e8e8e8">36.3</text>
+<text x="54" y="103" text-anchor="end" fill="#e8e8e8">2025-03</text>
+<rect x="65" y="85" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.57"/>
+<text x="110.9" y="103" text-anchor="middle" fill="#060d0a">55.9</text>
+<rect x="158.7" y="85" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.94"/>
+<text x="204.6" y="103" text-anchor="middle" fill="#060d0a">75</text>
+<rect x="252.4" y="85" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.75"/>
+<text x="298.3" y="103" text-anchor="middle" fill="#060d0a">65.3</text>
+<rect x="346.1" y="85" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.57"/>
+<text x="392" y="103" text-anchor="middle" fill="#060d0a">55.7</text>
+<rect x="439.9" y="85" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.42"/>
+<text x="485.7" y="103" text-anchor="middle" fill="#e8e8e8">48.1</text>
+<rect x="533.6" y="85" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.31"/>
+<text x="579.4" y="103" text-anchor="middle" fill="#e8e8e8">42.5</text>
+<rect x="627.3" y="85" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.13"/>
+<text x="673.1" y="103" text-anchor="middle" fill="#e8e8e8">33</text>
+<text x="54" y="133" text-anchor="end" fill="#e8e8e8">2025-04</text>
+<rect x="65" y="115" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.61"/>
+<text x="110.9" y="133" text-anchor="middle" fill="#060d0a">57.6</text>
+<rect x="158.7" y="115" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.89"/>
+<text x="204.6" y="133" text-anchor="middle" fill="#060d0a">72.1</text>
+<rect x="252.4" y="115" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.74"/>
+<text x="298.3" y="133" text-anchor="middle" fill="#060d0a">64.5</text>
+<rect x="346.1" y="115" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.57"/>
+<text x="392" y="133" text-anchor="middle" fill="#060d0a">55.7</text>
+<rect x="439.9" y="115" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.40"/>
+<text x="485.7" y="133" text-anchor="middle" fill="#e8e8e8">46.8</text>
+<rect x="533.6" y="115" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.29"/>
+<text x="579.4" y="133" text-anchor="middle" fill="#e8e8e8">41.2</text>
+<rect x="627.3" y="115" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.18"/>
+<text x="673.1" y="133" text-anchor="middle" fill="#e8e8e8">35.5</text>
+<text x="54" y="163" text-anchor="end" fill="#e8e8e8">2025-05</text>
+<rect x="65" y="145" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.53"/>
+<text x="110.9" y="163" text-anchor="middle" fill="#e8e8e8">53.4</text>
+<rect x="158.7" y="145" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.87"/>
+<text x="204.6" y="163" text-anchor="middle" fill="#060d0a">71.4</text>
+<rect x="252.4" y="145" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.69"/>
+<text x="298.3" y="163" text-anchor="middle" fill="#060d0a">61.8</text>
+<rect x="346.1" y="145" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.60"/>
+<text x="392" y="163" text-anchor="middle" fill="#060d0a">57.1</text>
+<rect x="439.9" y="145" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.43"/>
+<text x="485.7" y="163" text-anchor="middle" fill="#e8e8e8">48.4</text>
+<rect x="533.6" y="145" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.33"/>
+<text x="579.4" y="163" text-anchor="middle" fill="#e8e8e8">43.3</text>
+<rect x="627.3" y="145" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.18"/>
+<text x="673.1" y="163" text-anchor="middle" fill="#e8e8e8">35.4</text>
+<text x="54" y="193" text-anchor="end" fill="#e8e8e8">2025-06</text>
+<rect x="65" y="175" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.48"/>
+<text x="110.9" y="193" text-anchor="middle" fill="#e8e8e8">50.8</text>
+<rect x="158.7" y="175" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.87"/>
+<text x="204.6" y="193" text-anchor="middle" fill="#060d0a">71.3</text>
+<rect x="252.4" y="175" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.66"/>
+<text x="298.3" y="193" text-anchor="middle" fill="#060d0a">60.3</text>
+<rect x="346.1" y="175" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.47"/>
+<text x="392" y="193" text-anchor="middle" fill="#e8e8e8">50.3</text>
+<rect x="439.9" y="175" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.26"/>
+<text x="485.7" y="193" text-anchor="middle" fill="#e8e8e8">39.5</text>
+<rect x="533.6" y="175" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.24"/>
+<text x="579.4" y="193" text-anchor="middle" fill="#e8e8e8">38.7</text>
+<rect x="627.3" y="175" width="91.7" height="28" rx="2" fill="#39ff8f" fill-opacity="0.12"/>
+<text x="673.1" y="193" text-anchor="middle" fill="#e8e8e8">32.4</text>
+</svg></div>
+<figcaption>Percent of each monthly cohort that shopped in month k after joining (M0 is the joining month).</figcaption>
+</figure>
+<details class="finding-data">
+<summary>Query result · <a href="https://github.com/imam-db/pharmacy-warehouse/blob/30f88b2eb5c1c46d1111ea8de57e16dd876d1ca2/analysis/05_retensi_kohort_member.sql">SQL on GitHub</a></summary>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 1</caption>
+  <thead><tr><th scope="col"><code>kohort</code></th><th scope="col" class="num"><code>member_baru</code></th><th scope="col" class="num"><code>bulan_0</code></th><th scope="col" class="num"><code>bulan_1</code></th><th scope="col" class="num"><code>bulan_2</code></th><th scope="col" class="num"><code>bulan_3</code></th><th scope="col" class="num"><code>bulan_4</code></th><th scope="col" class="num"><code>bulan_5</code></th><th scope="col" class="num"><code>bulan_6</code></th></tr></thead>
+  <tbody>
+    <tr><td>2025-01</td><td class="num">425</td><td class="num">66.1</td><td class="num">77.2</td><td class="num">69.9</td><td class="num">58.6</td><td class="num">48.9</td><td class="num">40.9</td><td class="num">37.6</td></tr>
+    <tr><td>2025-02</td><td class="num">386</td><td class="num">60.9</td><td class="num">78</td><td class="num">64</td><td class="num">58.8</td><td class="num">48.4</td><td class="num">42</td><td class="num">36.3</td></tr>
+    <tr><td>2025-03</td><td class="num">424</td><td class="num">55.9</td><td class="num">75</td><td class="num">65.3</td><td class="num">55.7</td><td class="num">48.1</td><td class="num">42.5</td><td class="num">33</td></tr>
+    <tr><td>2025-04</td><td class="num">451</td><td class="num">57.6</td><td class="num">72.1</td><td class="num">64.5</td><td class="num">55.7</td><td class="num">46.8</td><td class="num">41.2</td><td class="num">35.5</td></tr>
+    <tr><td>2025-05</td><td class="num">455</td><td class="num">53.4</td><td class="num">71.4</td><td class="num">61.8</td><td class="num">57.1</td><td class="num">48.4</td><td class="num">43.3</td><td class="num">35.4</td></tr>
+    <tr><td>2025-06</td><td class="num">380</td><td class="num">50.8</td><td class="num">71.3</td><td class="num">60.3</td><td class="num">50.3</td><td class="num">39.5</td><td class="num">38.7</td><td class="num">32.4</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<p class="note">Column names are the query's own (Indonesian), as exported from the case repository.</p>
+</details>
+<h3 id="finding-06">The members to win back, and why tiers miss them</h3>
+<p>Champions are 17% of members and bring 42% of member revenue. The segment to act on is <strong>at risk</strong>: 21% of members who used to shop often (18 transactions on average) and brought 27% of revenue, but whose last visit was a median 198 days ago. They are the target for a win-back campaign.</p>
+<p>The loyalty tier does not show who is active now: 34% of silver and 35% of gold members are inactive, and gold members score slightly below silver on spend. Tiers come from lifetime spend and never go down, so campaigns should use RFM instead.</p>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 266" width="720" height="266" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>Share of members and share of member revenue, by RFM segment.</title>
+<desc>Paired bar chart of Members and Member revenue. Champions: 17.4% and 41.9%; Loyal: 21.8% and 22.5%; New / promising: 12.8% and 2.5%; At risk: 20.8% and 27.4%; Hibernating: 19.2% and 4%; Needs attention: 8% and 1.7%.</desc>
+<rect x="0" y="3" width="10" height="10" rx="2" fill="#39ff8f"/>
+<text x="16" y="12" text-anchor="start" fill="#8a8a8a">Members</text>
+<rect x="91.8" y="3" width="10" height="10" rx="2" fill="#8a8a8a"/>
+<text x="107.8" y="12" text-anchor="start" fill="#8a8a8a">Member revenue</text>
+<text x="113" y="46" text-anchor="end" fill="#e8e8e8">Champions</text>
+<rect x="123" y="30" width="227.2" height="13" rx="2" fill="#39ff8f"/>
+<text x="356.2" y="41" text-anchor="start" fill="#8a8a8a" font-size="11">17.4%</text>
+<rect x="123" y="46" width="547" height="13" rx="2" fill="#8a8a8a"/>
+<text x="676" y="57" text-anchor="start" fill="#8a8a8a" font-size="11">41.9%</text>
+<text x="113" y="86" text-anchor="end" fill="#e8e8e8">Loyal</text>
+<rect x="123" y="70" width="284.6" height="13" rx="2" fill="#39ff8f"/>
+<text x="413.6" y="81" text-anchor="start" fill="#8a8a8a" font-size="11">21.8%</text>
+<rect x="123" y="86" width="293.7" height="13" rx="2" fill="#8a8a8a"/>
+<text x="422.7" y="97" text-anchor="start" fill="#8a8a8a" font-size="11">22.5%</text>
+<text x="113" y="126" text-anchor="end" fill="#e8e8e8">New / promising</text>
+<rect x="123" y="110" width="167.1" height="13" rx="2" fill="#39ff8f"/>
+<text x="296.1" y="121" text-anchor="start" fill="#8a8a8a" font-size="11">12.8%</text>
+<rect x="123" y="126" width="32.6" height="13" rx="2" fill="#8a8a8a"/>
+<text x="161.6" y="137" text-anchor="start" fill="#8a8a8a" font-size="11">2.5%</text>
+<text x="113" y="166" text-anchor="end" fill="#e8e8e8">At risk</text>
+<rect x="123" y="150" width="271.5" height="13" rx="2" fill="#39ff8f"/>
+<text x="400.5" y="161" text-anchor="start" fill="#8a8a8a" font-size="11">20.8%</text>
+<rect x="123" y="166" width="357.7" height="13" rx="2" fill="#8a8a8a"/>
+<text x="486.7" y="177" text-anchor="start" fill="#8a8a8a" font-size="11">27.4%</text>
+<text x="113" y="206" text-anchor="end" fill="#e8e8e8">Hibernating</text>
+<rect x="123" y="190" width="250.7" height="13" rx="2" fill="#39ff8f"/>
+<text x="379.7" y="201" text-anchor="start" fill="#8a8a8a" font-size="11">19.2%</text>
+<rect x="123" y="206" width="52.2" height="13" rx="2" fill="#8a8a8a"/>
+<text x="181.2" y="217" text-anchor="start" fill="#8a8a8a" font-size="11">4%</text>
+<text x="113" y="246" text-anchor="end" fill="#e8e8e8">Needs attention</text>
+<rect x="123" y="230" width="104.4" height="13" rx="2" fill="#39ff8f"/>
+<text x="233.4" y="241" text-anchor="start" fill="#8a8a8a" font-size="11">8%</text>
+<rect x="123" y="246" width="22.2" height="13" rx="2" fill="#8a8a8a"/>
+<text x="151.2" y="257" text-anchor="start" fill="#8a8a8a" font-size="11">1.7%</text>
+</svg></div>
+<figcaption>Share of members and share of member revenue, by RFM segment.</figcaption>
+</figure>
+<details class="finding-data">
+<summary>Query results (2 tables) · <a href="https://github.com/imam-db/pharmacy-warehouse/blob/30f88b2eb5c1c46d1111ea8de57e16dd876d1ca2/analysis/06_segmentasi_rfm.sql">SQL on GitHub</a></summary>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 1</caption>
+  <thead><tr><th scope="col"><code>segmen</code></th><th scope="col" class="num"><code>member</code></th><th scope="col" class="num"><code>member_pct</code></th><th scope="col" class="num"><code>pendapatan_pct</code></th><th scope="col" class="num"><code>recency_median_hari</code></th><th scope="col" class="num"><code>transaksi_rata2</code></th><th scope="col" class="num"><code>belanja_rata2_ribu</code></th><th scope="col" class="num"><code>silver_gold_pct</code></th></tr></thead>
+  <tbody>
+    <tr><td>1 Champions</td><td class="num">911</td><td class="num">17.4</td><td class="num">41.9</td><td class="num">6</td><td class="num">31.6</td><td class="num">1,268</td><td class="num">53.3</td></tr>
+    <tr><td>2 Loyal</td><td class="num">1,143</td><td class="num">21.8</td><td class="num">22.5</td><td class="num">35</td><td class="num">14</td><td class="num">544</td><td class="num">15.5</td></tr>
+    <tr><td>3 Baru / potensial</td><td class="num">671</td><td class="num">12.8</td><td class="num">2.5</td><td class="num">9</td><td class="num">2.4</td><td class="num">104</td><td class="num">0</td></tr>
+    <tr><td>4 Berisiko hilang</td><td class="num">1,088</td><td class="num">20.8</td><td class="num">27.4</td><td class="num">198</td><td class="num">18</td><td class="num">694</td><td class="num">27.9</td></tr>
+    <tr><td>5 Tidur</td><td class="num">1,008</td><td class="num">19.2</td><td class="num">4</td><td class="num">221</td><td class="num">2.7</td><td class="num">108</td><td class="num">3.7</td></tr>
+    <tr><td>6 Perlu perhatian</td><td class="num">417</td><td class="num">8</td><td class="num">1.7</td><td class="num">54</td><td class="num">2.6</td><td class="num">112</td><td class="num">0</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 2</caption>
+  <thead><tr><th scope="col"><code>tier</code></th><th scope="col" class="num"><code>member</code></th><th scope="col" class="num"><code>skor_r</code></th><th scope="col" class="num"><code>skor_f</code></th><th scope="col" class="num"><code>skor_m</code></th><th scope="col" class="num"><code>tidak_aktif_pct</code></th></tr></thead>
+  <tbody>
+    <tr><td>silver</td><td class="num">848</td><td class="num">3.24</td><td class="num">4.72</td><td class="num">4.78</td><td class="num">33.8</td></tr>
+    <tr><td>gold</td><td class="num">156</td><td class="num">3.28</td><td class="num">4.62</td><td class="num">4.62</td><td class="num">34.6</td></tr>
+    <tr><td>basic</td><td class="num">4,234</td><td class="num">2.94</td><td class="num">2.59</td><td class="num">2.58</td><td class="num">41.5</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<p class="note">Column names are the query's own (Indonesian), as exported from the case repository.</p>
+</details>
+<h3 id="finding-07">Moving stock between stores saves little</h3>
+<p>Once the warehouse is credited with the combined sales rate of the stores it supplies, only small moves between stores remain. The 15 best suggestions save Rp 882 thousand in all, for example 10 tubes of diclofenac gel from YOG-01 to SBY-01, 46 days before they expire.</p>
+<p>The first version of the query treated the warehouse as selling nothing, so it suggested &quot;moving&quot; vitamin D3 out of a warehouse that would have shipped it to stores anyway. Reacting to near-expiry stock pays little; the bigger lever is keeping short-dated batches out in the first place (finding 2).</p>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 394" width="720" height="394" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>The suggested transfers between stores, by stock value saved. Product names are as sold in Indonesia.</title>
+<desc>Bar chart. Natrium Diklofenak 1% gel: Rp 242 thousand; Ofloksasin 0,3% tetes telinga: Rp 118 thousand; Natrium Diklofenak 1% gel: Rp 73 thousand; Tramadol 50 mg kapsul: Rp 71 thousand; Kotrimoksazol 240 mg/5 ml suspensi: Rp 66 thousand; Domperidon 5 mg/5 ml suspensi: Rp 63 thousand; Doksisiklin 100 mg kapsul: Rp 47 thousand; Doksisiklin 100 mg kapsul: Rp 35 thousand; Betahistin 6 mg tablet: Rp 34 thousand; Ofloksasin 0,3% tetes telinga: Rp 30 thousand; Kotrimoksazol 240 mg/5 ml suspensi: Rp 27 thousand; Kotrimoksazol 240 mg/5 ml suspensi: Rp 27 thousand; Kloramfenikol 1% salep mata: Rp 19 thousand; Ambroksol 15 mg/5 ml sirup: Rp 17 thousand; Ketokonazol 200 mg tablet: Rp 13 thousand.</desc>
+<text x="250" y="16" text-anchor="end" fill="#e8e8e8">Natrium Diklofenak 1% gel</text>
+<rect x="260" y="5" width="329" height="16" rx="2" fill="#39ff8f59"/>
+<text x="597" y="16" text-anchor="start" fill="#8a8a8a">Rp 242 thousand</text>
+<text x="250" y="42" text-anchor="end" fill="#e8e8e8">Ofloksasin 0,3% tetes telinga</text>
+<rect x="260" y="31" width="160.4" height="16" rx="2" fill="#39ff8f59"/>
+<text x="428.4" y="42" text-anchor="start" fill="#8a8a8a">Rp 118 thousand</text>
+<text x="250" y="68" text-anchor="end" fill="#e8e8e8">Natrium Diklofenak 1% gel</text>
+<rect x="260" y="57" width="99.2" height="16" rx="2" fill="#39ff8f59"/>
+<text x="367.2" y="68" text-anchor="start" fill="#8a8a8a">Rp 73 thousand</text>
+<text x="250" y="94" text-anchor="end" fill="#e8e8e8">Tramadol 50 mg kapsul</text>
+<rect x="260" y="83" width="96.5" height="16" rx="2" fill="#39ff8f59"/>
+<text x="364.5" y="94" text-anchor="start" fill="#8a8a8a">Rp 71 thousand</text>
+<text x="250" y="120" text-anchor="end" fill="#e8e8e8">Kotrimoksazol 240 mg/5 ml suspensi</text>
+<rect x="260" y="109" width="89.7" height="16" rx="2" fill="#39ff8f59"/>
+<text x="357.7" y="120" text-anchor="start" fill="#8a8a8a">Rp 66 thousand</text>
+<text x="250" y="146" text-anchor="end" fill="#e8e8e8">Domperidon 5 mg/5 ml suspensi</text>
+<rect x="260" y="135" width="85.6" height="16" rx="2" fill="#39ff8f59"/>
+<text x="353.6" y="146" text-anchor="start" fill="#8a8a8a">Rp 63 thousand</text>
+<text x="250" y="172" text-anchor="end" fill="#e8e8e8">Doksisiklin 100 mg kapsul</text>
+<rect x="260" y="161" width="63.9" height="16" rx="2" fill="#39ff8f59"/>
+<text x="331.9" y="172" text-anchor="start" fill="#8a8a8a">Rp 47 thousand</text>
+<text x="250" y="198" text-anchor="end" fill="#e8e8e8">Doksisiklin 100 mg kapsul</text>
+<rect x="260" y="187" width="47.6" height="16" rx="2" fill="#39ff8f59"/>
+<text x="315.6" y="198" text-anchor="start" fill="#8a8a8a">Rp 35 thousand</text>
+<text x="250" y="224" text-anchor="end" fill="#e8e8e8">Betahistin 6 mg tablet</text>
+<rect x="260" y="213" width="46.2" height="16" rx="2" fill="#39ff8f59"/>
+<text x="314.2" y="224" text-anchor="start" fill="#8a8a8a">Rp 34 thousand</text>
+<text x="250" y="250" text-anchor="end" fill="#e8e8e8">Ofloksasin 0,3% tetes telinga</text>
+<rect x="260" y="239" width="40.8" height="16" rx="2" fill="#39ff8f59"/>
+<text x="308.8" y="250" text-anchor="start" fill="#8a8a8a">Rp 30 thousand</text>
+<text x="250" y="276" text-anchor="end" fill="#e8e8e8">Kotrimoksazol 240 mg/5 ml suspensi</text>
+<rect x="260" y="265" width="36.7" height="16" rx="2" fill="#39ff8f59"/>
+<text x="304.7" y="276" text-anchor="start" fill="#8a8a8a">Rp 27 thousand</text>
+<text x="250" y="302" text-anchor="end" fill="#e8e8e8">Kotrimoksazol 240 mg/5 ml suspensi</text>
+<rect x="260" y="291" width="36.7" height="16" rx="2" fill="#39ff8f59"/>
+<text x="304.7" y="302" text-anchor="start" fill="#8a8a8a">Rp 27 thousand</text>
+<text x="250" y="328" text-anchor="end" fill="#e8e8e8">Kloramfenikol 1% salep mata</text>
+<rect x="260" y="317" width="25.8" height="16" rx="2" fill="#39ff8f59"/>
+<text x="293.8" y="328" text-anchor="start" fill="#8a8a8a">Rp 19 thousand</text>
+<text x="250" y="354" text-anchor="end" fill="#e8e8e8">Ambroksol 15 mg/5 ml sirup</text>
+<rect x="260" y="343" width="23.1" height="16" rx="2" fill="#39ff8f59"/>
+<text x="291.1" y="354" text-anchor="start" fill="#8a8a8a">Rp 17 thousand</text>
+<text x="250" y="380" text-anchor="end" fill="#e8e8e8">Ketokonazol 200 mg tablet</text>
+<rect x="260" y="369" width="17.7" height="16" rx="2" fill="#39ff8f59"/>
+<text x="285.7" y="380" text-anchor="start" fill="#8a8a8a">Rp 13 thousand</text>
+</svg></div>
+<figcaption>The suggested transfers between stores, by stock value saved. Product names are as sold in Indonesia.</figcaption>
+</figure>
+<details class="finding-data">
+<summary>Query result · <a href="https://github.com/imam-db/pharmacy-warehouse/blob/30f88b2eb5c1c46d1111ea8de57e16dd876d1ca2/analysis/07_rekomendasi_transfer.sql">SQL on GitHub</a></summary>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 1</caption>
+  <thead><tr><th scope="col"><code>dari</code></th><th scope="col"><code>ke</code></th><th scope="col"><code>sku</code></th><th scope="col"><code>produk</code></th><th scope="col" class="num"><code>hari_ke_kedaluwarsa</code></th><th scope="col" class="num"><code>stok_asal</code></th><th scope="col" class="num"><code>kelebihan</code></th><th scope="col" class="num"><code>laju_jual_tujuan_per_hari</code></th><th scope="col" class="num"><code>qty_transfer</code></th><th scope="col" class="num"><code>nilai_diselamatkan_ribu</code></th></tr></thead>
+  <tbody>
+    <tr><td>YOG-01</td><td>SBY-01</td><td>PRD-0011</td><td>Natrium Diklofenak 1% gel</td><td class="num">46</td><td class="num">10</td><td class="num">10</td><td class="num">0.8</td><td class="num">10</td><td class="num">242</td></tr>
+    <tr><td>YOG-01</td><td>JKT-01</td><td>PRD-0090</td><td>Ofloksasin 0,3% tetes telinga</td><td class="num">38</td><td class="num">4</td><td class="num">4</td><td class="num">0.6</td><td class="num">4</td><td class="num">118</td></tr>
+    <tr><td>JKT-01</td><td>SBY-01</td><td>PRD-0011</td><td>Natrium Diklofenak 1% gel</td><td class="num">46</td><td class="num">3</td><td class="num">3</td><td class="num">0.8</td><td class="num">3</td><td class="num">73</td></tr>
+    <tr><td>JKT-02</td><td>SBY-01</td><td>PRD-0014</td><td>Tramadol 50 mg kapsul</td><td class="num">86</td><td class="num">6</td><td class="num">6</td><td class="num">0.37</td><td class="num">6</td><td class="num">71</td></tr>
+    <tr><td>BDG-02</td><td>BDG-01</td><td>PRD-0040</td><td>Kotrimoksazol 240 mg/5 ml suspensi</td><td class="num">56</td><td class="num">5</td><td class="num">5</td><td class="num">0.37</td><td class="num">5</td><td class="num">66</td></tr>
+    <tr><td>JKT-02</td><td>SBY-01</td><td>PRD-0068</td><td>Domperidon 5 mg/5 ml suspensi</td><td class="num">39</td><td class="num">3</td><td class="num">3</td><td class="num">0.4</td><td class="num">3</td><td class="num">63</td></tr>
+    <tr><td>YOG-01</td><td>JKT-01</td><td>PRD-0042</td><td>Doksisiklin 100 mg kapsul</td><td class="num">26</td><td class="num">6</td><td class="num">4</td><td class="num">0.83</td><td class="num">4</td><td class="num">47</td></tr>
+    <tr><td>JKT-02</td><td>JKT-01</td><td>PRD-0042</td><td>Doksisiklin 100 mg kapsul</td><td class="num">26</td><td class="num">3</td><td class="num">3</td><td class="num">0.83</td><td class="num">3</td><td class="num">35</td></tr>
+    <tr><td>SBY-01</td><td>JKT-01</td><td>PRD-0124</td><td>Betahistin 6 mg tablet</td><td class="num">25</td><td class="num">3</td><td class="num">3</td><td class="num">1.6</td><td class="num">3</td><td class="num">34</td></tr>
+    <tr><td>SBY-01</td><td>JKT-01</td><td>PRD-0090</td><td>Ofloksasin 0,3% tetes telinga</td><td class="num">54</td><td class="num">1</td><td class="num">1</td><td class="num">0.6</td><td class="num">1</td><td class="num">30</td></tr>
+    <tr><td>JKT-01</td><td>BDG-01</td><td>PRD-0040</td><td>Kotrimoksazol 240 mg/5 ml suspensi</td><td class="num">56</td><td class="num">3</td><td class="num">2</td><td class="num">0.37</td><td class="num">2</td><td class="num">27</td></tr>
+    <tr><td>SBY-02</td><td>BDG-01</td><td>PRD-0040</td><td>Kotrimoksazol 240 mg/5 ml suspensi</td><td class="num">56</td><td class="num">3</td><td class="num">2</td><td class="num">0.37</td><td class="num">2</td><td class="num">27</td></tr>
+    <tr><td>SBY-01</td><td>JKT-01</td><td>PRD-0088</td><td>Kloramfenikol 1% salep mata</td><td class="num">34</td><td class="num">2</td><td class="num">2</td><td class="num">1.43</td><td class="num">2</td><td class="num">19</td></tr>
+    <tr><td>YOG-01</td><td>JKT-02</td><td>PRD-0022</td><td>Ambroksol 15 mg/5 ml sirup</td><td class="num">120</td><td class="num">5</td><td class="num">1</td><td class="num">1.23</td><td class="num">1</td><td class="num">17</td></tr>
+    <tr><td>GDG-01</td><td>JKT-01</td><td>PRD-0080</td><td>Ketokonazol 200 mg tablet</td><td class="num">20</td><td class="num">30</td><td class="num">19</td><td class="num">0.27</td><td class="num">1</td><td class="num">13</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<p class="note">Column names are the query's own (Indonesian), as exported from the case repository.</p>
+</details>
+<h3 id="finding-08">Prescriptions bring bigger baskets</h3>
+<p>Around 17%–18% of transactions in every store carry a prescription, which is the simulator's setting for all stores. They bring 21%–24% of sales because the basket is bigger: Rp 44 thousand to Rp 61 thousand against Rp 31 thousand to Rp 46 thousand without one.</p>
+<p>The day has two peaks, mid-morning and early evening, with the same shape on weekdays and weekends. The simulator uses one hourly curve for every store and day and changes only the weekend volume, so the &quot;busiest hour&quot; that differs between stores is chance: the two peaks weigh the same.</p>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 280" width="720" height="280" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>Share of transactions per hour of the day (WIB), weekdays and weekends, all stores.</title>
+<desc>Line chart. Weekdays: 07 1.9%, 08 4.8%, 09 8.8%, 10 9.6%, 11 8.7%, 12 6.5%, 13 5.8%, 14 5.9%, 15 5.7%, 16 6.7%, 17 8.7%, 18 9.7%, 19 8.5%, 20 5.7%, 21 2.9%; Weekends: 07 1.9%, 08 4.7%, 09 8.7%, 10 9.6%, 11 8.4%, 12 6.7%, 13 5.7%, 14 5.8%, 15 5.9%, 16 6.7%, 17 8.5%, 18 9.7%, 19 8.7%, 20 5.9%, 21 2.9%.</desc>
+<rect x="0" y="3" width="10" height="10" rx="2" fill="#39ff8f"/>
+<text x="16" y="12" text-anchor="start" fill="#8a8a8a">Weekdays</text>
+<rect x="99.2" y="3" width="10" height="10" rx="2" fill="#8a8a8a"/>
+<text x="115.2" y="12" text-anchor="start" fill="#8a8a8a">Weekends</text>
+<line x1="56" y1="254" x2="704" y2="254" stroke="#1c2b23"/>
+<text x="48" y="258" text-anchor="end" fill="#8a8a8a" font-size="11">0%</text>
+<line x1="56" y1="199" x2="704" y2="199" stroke="#1c2b23"/>
+<text x="48" y="203" text-anchor="end" fill="#8a8a8a" font-size="11">2.5%</text>
+<line x1="56" y1="144" x2="704" y2="144" stroke="#1c2b23"/>
+<text x="48" y="148" text-anchor="end" fill="#8a8a8a" font-size="11">5%</text>
+<line x1="56" y1="89" x2="704" y2="89" stroke="#1c2b23"/>
+<text x="48" y="93" text-anchor="end" fill="#8a8a8a" font-size="11">7.5%</text>
+<line x1="56" y1="34" x2="704" y2="34" stroke="#1c2b23"/>
+<text x="48" y="38" text-anchor="end" fill="#8a8a8a" font-size="11">10%</text>
+<text x="56" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">07</text>
+<text x="102.3" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">08</text>
+<text x="148.6" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">09</text>
+<text x="194.9" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">10</text>
+<text x="241.1" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">11</text>
+<text x="287.4" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">12</text>
+<text x="333.7" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">13</text>
+<text x="380" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">14</text>
+<text x="426.3" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">15</text>
+<text x="472.6" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">16</text>
+<text x="518.9" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">17</text>
+<text x="565.1" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">18</text>
+<text x="611.4" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">19</text>
+<text x="657.7" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">20</text>
+<text x="704" y="272" text-anchor="middle" fill="#8a8a8a" font-size="11">21</text>
+<polyline points="56,212.2 102.3,148.4 148.6,60.4 194.9,42.8 241.1,62.6 287.4,111 333.7,126.4 380,124.2 426.3,128.6 472.6,106.6 518.9,62.6 565.1,40.6 611.4,67 657.7,128.6 704,190.2" fill="none" stroke="#39ff8f" stroke-width="2"/>
+<polyline points="56,212.2 102.3,150.6 148.6,62.6 194.9,42.8 241.1,69.2 287.4,106.6 333.7,128.6 380,126.4 426.3,124.2 472.6,106.6 518.9,67 565.1,40.6 611.4,62.6 657.7,124.2 704,190.2" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="5 4"/>
+</svg></div>
+<figcaption>Share of transactions per hour of the day (WIB), weekdays and weekends, all stores.</figcaption>
+</figure>
+<details class="finding-data">
+<summary>Query results (3 tables) · <a href="https://github.com/imam-db/pharmacy-warehouse/blob/30f88b2eb5c1c46d1111ea8de57e16dd876d1ca2/analysis/08_resep_dan_jam_sibuk.sql">SQL on GitHub</a></summary>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 1</caption>
+  <thead><tr><th scope="col"><code>cabang</code></th><th scope="col"><code>kota</code></th><th scope="col" class="num"><code>transaksi</code></th><th scope="col" class="num"><code>transaksi_resep_pct</code></th><th scope="col" class="num"><code>penjualan_resep_pct</code></th><th scope="col" class="num"><code>nilai_transaksi_resep_ribu</code></th><th scope="col" class="num"><code>nilai_transaksi_bebas_ribu</code></th><th scope="col" class="num"><code>member_pct</code></th></tr></thead>
+  <tbody>
+    <tr><td>JKT-02</td><td>Jakarta</td><td class="num">25,382</td><td class="num">18</td><td class="num">24.1</td><td class="num">45</td><td class="num">31</td><td class="num">35.1</td></tr>
+    <tr><td>JKT-03</td><td>Jakarta</td><td class="num">20,233</td><td class="num">17.4</td><td class="num">23.5</td><td class="num">51</td><td class="num">35</td><td class="num">35</td></tr>
+    <tr><td>SBY-01</td><td>Surabaya</td><td class="num">30,862</td><td class="num">17.8</td><td class="num">23.2</td><td class="num">44</td><td class="num">32</td><td class="num">35.1</td></tr>
+    <tr><td>JKT-01</td><td>Jakarta</td><td class="num">33,264</td><td class="num">18.1</td><td class="num">22.6</td><td class="num">48</td><td class="num">36</td><td class="num">35</td></tr>
+    <tr><td>BDG-02</td><td>Bandung</td><td class="num">17,789</td><td class="num">18</td><td class="num">22.4</td><td class="num">61</td><td class="num">46</td><td class="num">35.4</td></tr>
+    <tr><td>SBY-02</td><td>Surabaya</td><td class="num">20,359</td><td class="num">17.9</td><td class="num">21.9</td><td class="num">49</td><td class="num">38</td><td class="num">34.8</td></tr>
+    <tr><td>BDG-01</td><td>Bandung</td><td class="num">27,943</td><td class="num">17.6</td><td class="num">20.8</td><td class="num">54</td><td class="num">44</td><td class="num">34.9</td></tr>
+    <tr><td>YOG-01</td><td>Yogyakarta</td><td class="num">23,090</td><td class="num">17.8</td><td class="num">20.7</td><td class="num">50</td><td class="num">42</td><td class="num">35.3</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 2</caption>
+  <thead><tr><th scope="col" class="num"><code>jam</code></th><th scope="col" class="num"><code>hari_kerja_pct</code></th><th scope="col" class="num"><code>akhir_pekan_pct</code></th></tr></thead>
+  <tbody>
+    <tr><td class="num">7</td><td class="num">1.9</td><td class="num">1.9</td></tr>
+    <tr><td class="num">8</td><td class="num">4.8</td><td class="num">4.7</td></tr>
+    <tr><td class="num">9</td><td class="num">8.8</td><td class="num">8.7</td></tr>
+    <tr><td class="num">10</td><td class="num">9.6</td><td class="num">9.6</td></tr>
+    <tr><td class="num">11</td><td class="num">8.7</td><td class="num">8.4</td></tr>
+    <tr><td class="num">12</td><td class="num">6.5</td><td class="num">6.7</td></tr>
+    <tr><td class="num">13</td><td class="num">5.8</td><td class="num">5.7</td></tr>
+    <tr><td class="num">14</td><td class="num">5.9</td><td class="num">5.8</td></tr>
+    <tr><td class="num">15</td><td class="num">5.7</td><td class="num">5.9</td></tr>
+    <tr><td class="num">16</td><td class="num">6.7</td><td class="num">6.7</td></tr>
+    <tr><td class="num">17</td><td class="num">8.7</td><td class="num">8.5</td></tr>
+    <tr><td class="num">18</td><td class="num">9.7</td><td class="num">9.7</td></tr>
+    <tr><td class="num">19</td><td class="num">8.5</td><td class="num">8.7</td></tr>
+    <tr><td class="num">20</td><td class="num">5.7</td><td class="num">5.9</td></tr>
+    <tr><td class="num">21</td><td class="num">2.9</td><td class="num">2.9</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 3</caption>
+  <thead><tr><th scope="col"><code>cabang</code></th><th scope="col" class="num"><code>jam_tersibuk</code></th><th scope="col" class="num"><code>transaksi_di_jam_tersibuk</code></th><th scope="col" class="num"><code>transaksi_per_hari</code></th></tr></thead>
+  <tbody>
+    <tr><td>JKT-01</td><td class="num">18</td><td class="num">8.8</td><td class="num">91.8</td></tr>
+    <tr><td>SBY-01</td><td class="num">10</td><td class="num">8.1</td><td class="num">85.5</td></tr>
+    <tr><td>BDG-01</td><td class="num">18</td><td class="num">7.5</td><td class="num">77.7</td></tr>
+    <tr><td>JKT-02</td><td class="num">18</td><td class="num">6.9</td><td class="num">70.9</td></tr>
+    <tr><td>YOG-01</td><td class="num">10</td><td class="num">6.2</td><td class="num">65</td></tr>
+    <tr><td>SBY-02</td><td class="num">10</td><td class="num">5.6</td><td class="num">57.8</td></tr>
+    <tr><td>JKT-03</td><td class="num">18</td><td class="num">5.4</td><td class="num">57.5</td></tr>
+    <tr><td>BDG-02</td><td class="num">10</td><td class="num">4.8</td><td class="num">51.4</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<p class="note">Column names are the query's own (Indonesian), as exported from the case repository.</p>
+</details>
+<h3 id="finding-09">Offline tills make the morning report wrong more often than it looks</h3>
+<p>Between 0.7% and 3.9% of each store's transactions reach the warehouse more than an hour late, a median of 7–18 hours and at most 47. The effect on the daily report is larger than that suggests:</p>
+<ul>
+<li>Net sales in the morning report, built after the nightly extract, are revised by 2% on average.</li>
+<li>The revision exceeds 1% on 101 of 364 days.</li>
+<li>The largest is +25.9%, on 22 Mar 2025, when 91 transactions from an offline till arrived late.</li>
+<li>Downward revisions are more common (283 days) because sales voided the next day still count in the morning report. Upward revisions are rarer but larger.</li>
+</ul>
+<p><strong>What to do:</strong> mark the morning report as provisional, and show which stores have tills that have not synced. This can be measured at all only because the raw layer keeps every version of every transaction with its extract time.</p>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 212" width="720" height="212" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>Share of each store&#x27;s transactions that reached the warehouse more than an hour late.</title>
+<desc>Bar chart. JKT-02: 3.87%; BDG-01: 3.08%; JKT-03: 2.72%; JKT-01: 2.34%; BDG-02: 2.16%; YOG-01: 1.93%; SBY-02: 1.36%; SBY-01: 0.65%.</desc>
+<text x="50" y="16" text-anchor="end" fill="#e8e8e8">JKT-02</text>
+<rect x="60" y="5" width="603" height="16" rx="2" fill="#39ff8f59"/>
+<text x="671" y="16" text-anchor="start" fill="#8a8a8a">3.87%</text>
+<text x="50" y="42" text-anchor="end" fill="#e8e8e8">BDG-01</text>
+<rect x="60" y="31" width="479.9" height="16" rx="2" fill="#39ff8f59"/>
+<text x="547.9" y="42" text-anchor="start" fill="#8a8a8a">3.08%</text>
+<text x="50" y="68" text-anchor="end" fill="#e8e8e8">JKT-03</text>
+<rect x="60" y="57" width="423.8" height="16" rx="2" fill="#39ff8f59"/>
+<text x="491.8" y="68" text-anchor="start" fill="#8a8a8a">2.72%</text>
+<text x="50" y="94" text-anchor="end" fill="#e8e8e8">JKT-01</text>
+<rect x="60" y="83" width="364.6" height="16" rx="2" fill="#39ff8f59"/>
+<text x="432.6" y="94" text-anchor="start" fill="#8a8a8a">2.34%</text>
+<text x="50" y="120" text-anchor="end" fill="#e8e8e8">BDG-02</text>
+<rect x="60" y="109" width="336.6" height="16" rx="2" fill="#39ff8f59"/>
+<text x="404.6" y="120" text-anchor="start" fill="#8a8a8a">2.16%</text>
+<text x="50" y="146" text-anchor="end" fill="#e8e8e8">YOG-01</text>
+<rect x="60" y="135" width="300.7" height="16" rx="2" fill="#39ff8f59"/>
+<text x="368.7" y="146" text-anchor="start" fill="#8a8a8a">1.93%</text>
+<text x="50" y="172" text-anchor="end" fill="#e8e8e8">SBY-02</text>
+<rect x="60" y="161" width="211.9" height="16" rx="2" fill="#39ff8f59"/>
+<text x="279.9" y="172" text-anchor="start" fill="#8a8a8a">1.36%</text>
+<text x="50" y="198" text-anchor="end" fill="#e8e8e8">SBY-01</text>
+<rect x="60" y="187" width="101.3" height="16" rx="2" fill="#39ff8f59"/>
+<text x="169.3" y="198" text-anchor="start" fill="#8a8a8a">0.65%</text>
+</svg></div>
+<figcaption>Share of each store&#39;s transactions that reached the warehouse more than an hour late.</figcaption>
+</figure>
+<details class="finding-data">
+<summary>Query results (3 tables) · <a href="https://github.com/imam-db/pharmacy-warehouse/blob/30f88b2eb5c1c46d1111ea8de57e16dd876d1ca2/analysis/09_dampak_kasir_offline.sql">SQL on GitHub</a></summary>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 1</caption>
+  <thead><tr><th scope="col"><code>cabang</code></th><th scope="col" class="num"><code>transaksi</code></th><th scope="col" class="num"><code>transaksi_telat</code></th><th scope="col" class="num"><code>telat_pct</code></th><th scope="col" class="num"><code>median_jam_telat</code></th><th scope="col" class="num"><code>maks_jam_telat</code></th></tr></thead>
+  <tbody>
+    <tr><td>JKT-02</td><td class="num">25,500</td><td class="num">986</td><td class="num">3.87</td><td class="num">12.7</td><td class="num">43.2</td></tr>
+    <tr><td>BDG-01</td><td class="num">28,080</td><td class="num">864</td><td class="num">3.08</td><td class="num">17.4</td><td class="num">47</td></tr>
+    <tr><td>JKT-03</td><td class="num">20,331</td><td class="num">552</td><td class="num">2.72</td><td class="num">17.7</td><td class="num">46.1</td></tr>
+    <tr><td>JKT-01</td><td class="num">33,435</td><td class="num">783</td><td class="num">2.34</td><td class="num">15.4</td><td class="num">41.9</td></tr>
+    <tr><td>BDG-02</td><td class="num">17,883</td><td class="num">386</td><td class="num">2.16</td><td class="num">17.5</td><td class="num">39.1</td></tr>
+    <tr><td>YOG-01</td><td class="num">23,188</td><td class="num">447</td><td class="num">1.93</td><td class="num">14.3</td><td class="num">45.3</td></tr>
+    <tr><td>SBY-02</td><td class="num">20,469</td><td class="num">279</td><td class="num">1.36</td><td class="num">13.8</td><td class="num">43</td></tr>
+    <tr><td>SBY-01</td><td class="num">31,008</td><td class="num">201</td><td class="num">0.65</td><td class="num">7</td><td class="num">13</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 2</caption>
+  <thead><tr><th scope="col" class="num"><code>hari</code></th><th scope="col" class="num"><code>revisi_rata2_pct</code></th><th scope="col" class="num"><code>revisi_maks_pct</code></th><th scope="col" class="num"><code>hari_revisi_di_atas_1pct</code></th><th scope="col" class="num"><code>hari_revisi_naik</code></th><th scope="col" class="num"><code>hari_revisi_turun</code></th><th scope="col" class="num"><code>revisi_bersih_setahun_juta</code></th></tr></thead>
+  <tbody>
+    <tr><td class="num">364</td><td class="num">1.97</td><td class="num">25.94</td><td class="num">101</td><td class="num">61</td><td class="num">283</td><td class="num">77.7</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 3</caption>
+  <thead><tr><th scope="col"><code>tanggal</code></th><th scope="col" class="num"><code>laporan_pagi_juta</code></th><th scope="col" class="num"><code>final_juta</code></th><th scope="col" class="num"><code>revisi_pct</code></th><th scope="col" class="num"><code>transaksi_masuk_telat</code></th><th scope="col" class="num"><code>transaksi_void_besoknya</code></th></tr></thead>
+  <tbody>
+    <tr><td>2025-03-22</td><td class="num">17.61</td><td class="num">22.18</td><td class="num">25.94</td><td class="num">91</td><td class="num">1</td></tr>
+    <tr><td>2025-09-21</td><td class="num">16.8</td><td class="num">20.17</td><td class="num">20.08</td><td class="num">92</td><td class="num">3</td></tr>
+    <tr><td>2025-04-24</td><td class="num">17.62</td><td class="num">21.11</td><td class="num">19.83</td><td class="num">94</td><td class="num">3</td></tr>
+    <tr><td>2025-01-23</td><td class="num">17.8</td><td class="num">21.21</td><td class="num">19.15</td><td class="num">85</td><td class="num">3</td></tr>
+    <tr><td>2025-01-31</td><td class="num">18.93</td><td class="num">22.23</td><td class="num">17.43</td><td class="num">66</td><td class="num">4</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<p class="note">Column names are the query's own (Indonesian), as exported from the case repository.</p>
+</details>
+<h3 id="finding-10">The same question against the source and the star schema</h3>
+<p>The question: net sales by month, category, city and member status.</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align:right">OLTP (Postgres)</th>
+<th style="text-align:right">Star schema (DuckDB)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Joins</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">4</td>
+</tr>
+<tr>
+<td>Lines of SQL</td>
+<td style="text-align:right">15</td>
+<td style="text-align:right">13</td>
+</tr>
+<tr>
+<td>Median of 5 runs, laptop</td>
+<td style="text-align:right">1,181 ms</td>
+<td style="text-align:right">50 ms</td>
+</tr>
+<tr>
+<td>Total net sales</td>
+<td style="text-align:right">Rp 7.92 billion</td>
+<td style="text-align:right">Rp 7.92 billion</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The totals match. The breakdown does not: the operational database only knows each product's category <em>today</em>, so Rp 476.9 million of sales from products later reclassified as immune support are counted there all year, although they sold as vitamins before the change. The star schema gets it right because <code>dim_product</code> keeps versions.</p>
+<p>Most of the speed difference comes from the engines (columnar DuckDB against row-based Postgres), not only from the model. The Postgres plan hash-joins every table over the sales lines and spills to disk with the default <code>work_mem</code>. The fair comparison is the shape of the query and the correctness of its answer; the timings change on every run.</p>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 106" width="720" height="106" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>Net sales for the two reclassified categories: the star schema&#x27;s answer against the operational database&#x27;s.</title>
+<desc>Paired bar chart of Star schema (category at sale) and OLTP (category today). Vitamins &amp; supplements: Rp 2.6 billion and Rp 2.1 billion; Immune support: Rp 692.6 million and Rp 1.2 billion.</desc>
+<rect x="0" y="3" width="10" height="10" rx="2" fill="#39ff8f"/>
+<text x="16" y="12" text-anchor="start" fill="#8a8a8a">Star schema (category at sale)</text>
+<rect x="262" y="3" width="10" height="10" rx="2" fill="#8a8a8a"/>
+<text x="278" y="12" text-anchor="start" fill="#8a8a8a">OLTP (category today)</text>
+<text x="165" y="46" text-anchor="end" fill="#e8e8e8">Vitamins &amp; supplements</text>
+<rect x="175" y="30" width="420" height="13" rx="2" fill="#39ff8f"/>
+<text x="601" y="41" text-anchor="start" fill="#8a8a8a" font-size="11">Rp 2.6 billion</text>
+<rect x="175" y="46" width="341.7" height="13" rx="2" fill="#8a8a8a"/>
+<text x="522.7" y="57" text-anchor="start" fill="#8a8a8a" font-size="11">Rp 2.1 billion</text>
+<text x="165" y="86" text-anchor="end" fill="#e8e8e8">Immune support</text>
+<rect x="175" y="70" width="113.6" height="13" rx="2" fill="#39ff8f"/>
+<text x="294.6" y="81" text-anchor="start" fill="#8a8a8a" font-size="11">Rp 692.6 million</text>
+<rect x="175" y="86" width="191.9" height="13" rx="2" fill="#8a8a8a"/>
+<text x="372.9" y="97" text-anchor="start" fill="#8a8a8a" font-size="11">Rp 1.2 billion</text>
+</svg></div>
+<figcaption>Net sales for the two reclassified categories: the star schema&#39;s answer against the operational database&#39;s.</figcaption>
+</figure>
+<details class="finding-data">
+<summary>Query results (3 tables) · <a href="https://github.com/imam-db/pharmacy-warehouse/tree/30f88b2eb5c1c46d1111ea8de57e16dd876d1ca2/analysis/10_oltp_vs_star">SQL on GitHub</a></summary>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 1</caption>
+  <thead><tr><th scope="col"><code>ukuran</code></th><th scope="col" class="num"><code>oltp_postgres</code></th><th scope="col" class="num"><code>star_duckdb</code></th></tr></thead>
+  <tbody>
+    <tr><td>baris_sql</td><td class="num">15</td><td class="num">13</td></tr>
+    <tr><td>join</td><td class="num">6</td><td class="num">4</td></tr>
+    <tr><td>baris_hasil</td><td class="num">1,248</td><td class="num">1,216</td></tr>
+    <tr><td>waktu_median_5x_ms</td><td class="num">1,181</td><td class="num">50</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 2</caption>
+  <thead><tr><th scope="col" class="num"><code>oltp</code></th><th scope="col" class="num"><code>star</code></th><th scope="col" class="num"><code>selisih</code></th></tr></thead>
+  <tbody>
+    <tr><td class="num">7,919,080,365</td><td class="num">7,919,080,365</td><td class="num">0</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="table-wrap">
+<table class="data">
+  <caption>Table 3</caption>
+  <thead><tr><th scope="col"><code>kategori</code></th><th scope="col" class="num"><code>oltp</code></th><th scope="col" class="num"><code>star</code></th><th scope="col" class="num"><code>selisih</code></th></tr></thead>
+  <tbody>
+    <tr><td>Vitamin &amp; Suplemen</td><td class="num">2,082,548,040</td><td class="num">2,559,466,630</td><td class="num">476,918,590</td></tr>
+    <tr><td>Imunomodulator</td><td class="num">1,169,478,300</td><td class="num">692,559,710</td><td class="num">-476,918,590</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<p class="note">Column names are the query's own (Indonesian), as exported from the case repository.</p>
+</details>
 <h2 id="tests">How it is tested</h2>
 <ul>
 <li><strong>189 dbt tests</strong> cover keys and relationships on every table, and a custom test checks that each versioned dimension has no gaps, no overlaps and exactly one current version.</li>

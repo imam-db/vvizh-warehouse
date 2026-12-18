@@ -1,0 +1,12 @@
+[labels]
+"Jakarta" = "Jakarta (capital)"
+
+[[charts]]
+finding = "01"
+table = 1
+type = "bars"
+title = "Revenue per city."
+label = "kota"
+values = ["omzet"]
+format = "idr"
+highlight = ["Jakarta"]

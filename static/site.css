@@ -106,3 +106,17 @@ tbody th { font-weight: 400; white-space: nowrap; }
   .site-header { flex-direction: column; gap: 0.5rem; }
   th, td { padding: 0.5rem 0.75rem; }
 }
+
+/* Temuan: grafik SVG dan hasil query */
+.prose > .chart-figure, .prose > .finding-data { max-width: none; }
+.chart-figure { margin: 1.75rem 0 0.75rem; }
+.chart-figure svg.chart { display: block; width: 100%; height: auto; max-width: 720px; overflow: visible; }
+.chart-figure figcaption { margin-top: 0.6rem; color: var(--muted); font-size: 0.9rem; max-width: var(--measure); }
+.finding-data { margin: 0.5rem 0 2.5rem; border-top: 1px solid var(--line); padding-top: 0.75rem; }
+.finding-data summary { cursor: pointer; color: var(--muted); font-family: var(--font-mono); font-size: 0.85rem; }
+.finding-data summary a { color: var(--accent); }
+.finding-data .table-wrap { margin: 1rem 0; }
+.finding-data .note { color: var(--muted); font-size: 0.85rem; }
+.prose h3 { margin-top: 3rem; }
+.chart-scroll { overflow-x: auto; }
+@media (max-width: 600px) { .chart-figure svg.chart { min-width: 560px; } }

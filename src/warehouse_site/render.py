@@ -2,7 +2,8 @@
 
 Teks halaman ada di cases/<slug>/page.md: front matter TOML di antara baris `+++`, lalu markdown yang lebih dulu
 dirender sebagai templat Jinja2. Di dalamnya tersedia value(), ratio(), filter format angka, dan potongan HTML
-(architecture(), star_schema(), data_table()). Heading `## Judul {#anchor}` mendapat id anchor itu.
+(architecture(), star_schema(), data_table(), finding()).
+Grafik temuan dibaca dari cases/<slug>/charts.toml. Heading `## Judul {#anchor}` mendapat id anchor itu.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoes
 from markdown_it import MarkdownIt
 from markupsafe import Markup
 
-from . import fmt
+from . import findings, fmt
 from .data import BuildError, Case, load_case
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,6 +38,7 @@ class Page:
     case: Case
     front: dict
     body: str  # markdown + Jinja, belum dirender
+    charts: dict  # isi charts.toml (findings.load_config)
 
 
 def read_page(case_dir: Path, case: Case) -> Page:
@@ -54,7 +56,8 @@ def read_page(case_dir: Path, case: Case) -> Page:
     for key in ("summary", "description", "architecture_alt", "stats"):
         if key not in front:
             raise BuildError(f"{path}: front matter butuh {key!r}")
-    return Page(case=case, front=front, body=text[match.end() :])
+    charts = findings.load_config(case_dir / "charts.toml")
+    return Page(case=case, front=front, body=text[match.end() :], charts=charts)
 
 
 def load_cases(cases_dir: Path) -> list[Page]:
@@ -118,6 +121,20 @@ def cell(value: object, kind: str) -> str:
     return str(value)
 
 
+def values(case: Case) -> dict:
+    """Fungsi rujukan nilai yang tersedia di page.md dan di statistik front matter (spesifikasi §6)."""
+    return {
+        "case": case.meta,
+        "value": case.value,
+        "column": case.column,
+        "total": case.total,
+        "lowest": case.lowest,
+        "highest": case.highest,
+        "rows": case.rows,
+        "count": case.count,
+    }
+
+
 def render_body(env: Environment, page: Page) -> Markup:
     case = page.case
 
@@ -137,12 +154,26 @@ def render_body(env: Environment, page: Page) -> Markup:
             )
         )
 
+    used: list[str] = []
+
+    def finding(analysis: str) -> Markup:
+        if analysis not in case.results:
+            raise BuildError(f"finding({analysis!r}): analisis tidak ada; yang ada: {', '.join(case.results)}")
+        used.append(analysis)
+        result = case.results[analysis]
+        return _block(
+            env.get_template("partials/finding.html").render(
+                charts=findings.charts_for(case, page.charts, analysis),
+                result=result,
+                sql_url=findings.sql_url(case, analysis),
+                cell=cell,
+            )
+        )
+
     context = {
-        "case": case.meta,
-        "value": case.value,
-        "rows": case.rows,
-        "count": case.count,
+        **values(case),
         "architecture": architecture,
+        "finding": finding,
         "star_schema": star_schema,
         "data_table": data_table,
     }
@@ -152,6 +183,9 @@ def render_body(env: Environment, page: Page) -> Markup:
         raise
     except Exception as exc:  # galat Jinja: tunjukkan kasusnya
         raise BuildError(f"cases/{case.slug}/page.md: {type(exc).__name__}: {exc}") from exc
+    unused = sorted({c["finding"] for c in page.charts["charts"]} - set(used))
+    if unused:
+        raise BuildError(f"cases/{case.slug}/charts.toml: grafik untuk {', '.join(unused)} tanpa finding() di page.md")
 
     def heading(match: re.Match) -> str:
         level = len(match.group(1))
@@ -165,7 +199,7 @@ def render_body(env: Environment, page: Page) -> Markup:
 
 def render_stats(env: Environment, page: Page) -> list[dict]:
     """Label dan nilai statistik di front matter adalah templat Jinja kecil, mis. `{{ count('fact') }} facts`."""
-    context = {"case": page.case.meta, "value": page.case.value, "rows": page.case.rows, "count": page.case.count}
+    context = values(page.case)
     stats = []
     for stat in page.front["stats"]:
         rendered = {key: page_environment(env).from_string(stat[key]).render(context) for key in ("label", "value")}

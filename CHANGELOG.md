@@ -2,11 +2,31 @@
 
 | Tanggal | PR | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-18 | – | Fase 3: grafik SVG saat build dan 10 temuan Pharmacy berbahasa Inggris (menunggu tinjauan pemilik), 59 tes | [spesifikasi §6–§7](docs/specs/warehouse-site.md) |
 | 2026-12-18 | – | Fase 2: generator situs (validasi kontrak, `value()`, format angka, beranda, halaman Pharmacy tanpa temuan), sinkronisasi data, 43 tes | [spesifikasi §4–§9](docs/specs/warehouse-site.md), [ADR 0003](docs/adr/0003-situs-statis-dari-generator-python.md) |
 | 2026-12-18 | – | Spesifikasi §5 disesuaikan dengan ekspor Pharmacy yang sudah jadi: tanpa `source_commit`, meta tabel dari dbt, daftar `analyses` | [spesifikasi §5](docs/specs/warehouse-site.md#5-kontrak-data-versi-1) |
 | 2026-12-18 | – | Fase 0: fondasi dokumen, spesifikasi situs, ADR 0001–0003 | [spesifikasi](docs/specs/warehouse-site.md), [ADR 0001](docs/adr/0001-satu-situs-wadah-banyak-kasus.md), [0002](docs/adr/0002-kontrak-data-ekspor-kasus.md), [0003](docs/adr/0003-situs-statis-dari-generator-python.md) |
 
 
+
+## 2026-12-18 — Fase 3: grafik dan temuan
+
+### Ditambah
+
+- `src/warehouse_site/charts.py`: grafik SVG inline yang digambar saat build. Jenisnya batang, batang ganda (skala bersama atau per seri), dumbbell, heatmap, dan garis. Setiap SVG punya `<title>` dan `<desc>` berisi datanya, koordinatnya dibulatkan supaya keluarannya deterministik, dan sumbu garis memakai angka bulat.
+- `src/warehouse_site/findings.py` dan `cases/<slug>/charts.toml`: grafik per temuan ditentukan di konfigurasi (tabel, kolom, jenis, format, terjemahan label), yang diperiksa saat build.
+- `finding(id)` di `page.md`: grafik, tabel hasil lengkap di `<details>`, dan tautan "SQL on GitHub" ke commit sumber data.
+- `total()`, `lowest()`, `highest()`, `column()` untuk rujukan nilai atas satu kolom.
+- Halaman Pharmacy: bagian *What the data says* dengan 10 temuan dan 12 grafik. Teks disusun dari `analysis/README.md` repo kasus, dan semua angkanya dirujuk dari data.
+- Tes: validitas SVG, panjang batang, nilai null, konfigurasi grafik yang salah, tautan SQL, grafik yang tidak dipakai di halaman. Total 59 tes.
+
+### Diubah
+
+- Spesifikasi §6, §7.2, §9, §11 dan §12: rujukan nilai baru, grafik final per temuan (dengan alasan perbedaannya dari rancangan awal), cara pengujian grafik, kriteria yang sudah terpenuhi.
+
+### Diperbaiki
+
+- Grafik gagal bila ada nilai null. Sekarang batang tanpa nilai digambar kosong dengan label "–", dan grafik garis atau dumbbell menolaknya dengan pesan yang jelas.
 
 ## 2026-12-18 — Fase 2: kerangka generator
 

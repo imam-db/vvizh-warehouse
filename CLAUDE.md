@@ -12,7 +12,8 @@ Situs statis `warehouse.vvizh.com`, wadah kasus pemodelan data (ADR 0001). Gener
 ## Aturan
 
 - Angka di halaman tidak pernah diketik tangan: rujuk dengan `value()`, `rows()`, `count()` atau `case.*` (spesifikasi §6). Kolom boolean di data bernilai `true`/`false`, bukan "ya"/"tidak".
-- Di `page.md`, `{#anchor}` di akhir heading memberi id; komentar Jinja memakai `{## ... ##}`. Jangan mengedit `cases/*/data/` dengan tangan; jalankan sinkronisasi.
+- Di `page.md`, `{#anchor}` di akhir heading memberi id; komentar Jinja memakai `{## ... ##}`.
+- Grafik temuan ada di `cases/<slug>/charts.toml` dan muncul lewat `{{ finding('NN') }}` di `page.md`. Judul grafik adalah kalimat temuan yang harus benar untuk semua barisnya, bukan hanya baris yang disorot. Jangan mengedit `cases/*/data/` dengan tangan; jalankan sinkronisasi.
 - Isi situs berbahasa Inggris; dokumen repo berbahasa Indonesia.
 - Desain mengikuti token vvizh.com (spesifikasi §8).
 

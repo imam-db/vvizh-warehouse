@@ -15,3 +15,7 @@ Jakarta sold {{ value('01', table=1, where={'kota': 'Jakarta'}, col='omzet') | i
 {{ star_schema() }}
 
 {{ data_table('01', 1) }}
+
+### Revenue {#finding-01}
+
+{{ finding('01') }}

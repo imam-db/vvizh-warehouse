@@ -1,0 +1,23 @@
+{% for chart in charts %}
+<figure class="chart-figure">
+<div class="chart-scroll">{{ chart.svg }}</div>
+<figcaption>{{ chart.title }}</figcaption>
+</figure>
+{% endfor %}
+<details class="finding-data">
+<summary>Query result{% if result.tables | length > 1 %}s ({{ result.tables | length }} tables){% endif %} · <a href="{{ sql_url }}">SQL on GitHub</a></summary>
+{% for table in result.tables %}
+<div class="table-wrap">
+<table class="data">
+  <caption>Table {{ loop.index }}</caption>
+  <thead><tr>{% for c in table.columns %}<th scope="col"{% if c.type is match_numeric %} class="num"{% endif %}><code>{{ c.name }}</code></th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in table.rows %}
+    <tr>{% for v in row %}<td{% if table.columns[loop.index0].type is match_numeric %} class="num"{% endif %}>{{ cell(v, table.columns[loop.index0].type) }}</td>{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endfor %}
+<p class="note">Column names are the query's own (Indonesian), as exported from the case repository.</p>
+</details>

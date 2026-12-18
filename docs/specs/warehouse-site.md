@@ -149,13 +149,15 @@ Aturan:
 
 ```
 Batches that arrive with little shelf life left expire
-{{ value("02", table=2, where={"umur_pendek_saat_diterima": "ya"}, col="peluang_kedaluwarsa_pct") | pct }}
+{{ value("02", table=2, where={"umur_pendek_saat_diterima": True}, col="peluang_kedaluwarsa_pct") | pct }}
 of the time, against
-{{ value("02", table=2, where={"umur_pendek_saat_diterima": "tidak"}, col="peluang_kedaluwarsa_pct") | pct }}
+{{ value("02", table=2, where={"umur_pendek_saat_diterima": False}, col="peluang_kedaluwarsa_pct") | pct }}
 for normal ones.
 ```
 
 - `value()` gagal bila filternya tidak menemukan tepat satu baris, bila kolomnya tidak ada, atau bila nilainya null.
+- Rujukan lain (fase 2–3): `total()`, `lowest()`, `highest()` dan `column()` atas satu kolom angka (dengan `where` opsional), `rows(nama_tabel)` dan `count(kind)` dari `case.json`, serta `case.*`.
+- `finding(id)` menyisipkan grafik temuan itu, tabel hasil lengkap di `<details>`, dan tautan SQL.
 - Filter format: `int` (`335,466`), `pct` (`25.8%`), `idr` (`Rp 7.92 billion`, `Rp 2.4 million`), `ms`, `date`. Format Inggris di semua tempat.
 - Perbandingan turunan seperti "32 times" dihitung di templat dari dua nilai (`ratio()`), tidak diketik.
 - Kalimat yang menafsirkan data tetap harus jujur tentang batas data sintetis, sama seperti `analysis/README.md` di repo kasus.
@@ -182,7 +184,9 @@ Urutan bagian (anchor dalam kurung):
 7. **Run it yourself** (`#run`): tiga perintah dari README repo kasus dan tautan ke repo.
 8. **Footer:** commit sumber data (`SOURCE`), tanggal sinkronisasi, tautan ke vvizh.com.
 
-Rancangan awal grafik Pharmacy. Ini ditetapkan final saat implementasi, setelah melihat bentuk setiap tabel:
+Grafik ditentukan di `cases/<slug>/charts.toml`: tabel sumber, kolom label dan nilai, jenis (`bars`, `paired_bars`, `dumbbell`, `heatmap`, `lines`), format, dan terjemahan label data ke bahasa Inggris (`[labels]`). Grafik yang tidak dipanggil lewat `finding()` di `page.md` menggagalkan build.
+
+Rancangan awal grafik Pharmacy (fase 0):
 
 | # | Temuan | Grafik |
 | --- | --- | --- |
@@ -196,6 +200,21 @@ Rancangan awal grafik Pharmacy. Ini ditetapkan final saat implementasi, setelah 
 | 08 | Resep vs non-resep, jam sibuk | Heatmap jam × hari |
 | 09 | Dampak kasir offline | Garis revisi harian |
 | 10 | OLTP vs star schema | Batang selisih per kategori + dua angka waktu query |
+
+Yang ditetapkan di fase 3, setelah melihat bentuk setiap tabel:
+
+| # | Grafik | Beda dari rancangan dan alasannya |
+| --- | --- | --- |
+| 01 | Batang: porsi stok yang kedaluwarsa dalam 90 hari per cabang | – |
+| 02 | Batang umur pendek vs normal, lalu batang ganda per supplier (tiap ukuran berskala sendiri) | Skala terpisah, karena porsi batch umur pendek (±10%) dan rasio kerugian (±0,2%) jauh berbeda besarnya |
+| 03 | Batang ganda terlambat vs kurang kirim per supplier, lalu garis keterlambatan per bulan | Menunjukkan bahwa supplier gagal dengan cara berbeda, dan bahwa tidak ada pola musim |
+| 04 | Dumbbell per kategori | Per kategori, bukan per produk: hasil query memang per kategori |
+| 05 | Heatmap kohort × bulan | – |
+| 06 | Batang ganda porsi member vs porsi pendapatan | – |
+| 07 | Batang nilai yang diselamatkan per transfer | Grafik, bukan tabel saja: kecilnya nilai adalah pesannya |
+| 08 | Garis porsi transaksi per jam, hari kerja vs akhir pekan | Garis, bukan heatmap: ekspor hanya punya dua kelompok hari |
+| 09 | Batang porsi transaksi telat per cabang | Bukan garis revisi harian: ekspor hanya memuat ringkasan dan lima hari terburuk |
+| 10 | Batang ganda per kategori: star schema vs OLTP | Waktu query ada di tabel markdown, bukan grafik |
 
 ## 8. Desain
 
@@ -211,7 +230,7 @@ Rancangan awal grafik Pharmacy. Ini ditetapkan final saat implementasi, setelah 
 - **Kontrak:** setiap file di `cases/*/data/` lolos skema JSON versinya. Ada tes yang memastikan file yang rusak ditolak dengan pesan yang jelas.
 - **Rujukan nilai:** `value()` dengan nol baris, lebih dari satu baris, kolom salah, atau nilai null menggagalkan build. Diuji dengan data contoh kecil.
 - **Format angka:** tes unit untuk `int`, `pct`, `idr`, `ms`, `date`, termasuk nilai nol, negatif, dan sangat besar.
-- **Grafik:** setiap jenis grafik menghasilkan SVG yang deterministik (tes snapshot) dan valid sebagai XML.
+- **Grafik:** setiap jenis grafik menghasilkan SVG yang deterministik dan valid sebagai XML, dengan `<title>` dan `<desc>`; panjang batang proporsional; nilai null ditangani; konfigurasi `charts.toml` yang salah ditolak. Tanpa tes snapshot: tes `site/` yang di-commit sudah menangkap perubahan keluaran.
 - **Build:** `scripts/build.py` dua kali menghasilkan `site/` yang identik. Semua tautan internal dan anchor di `site/` menunjuk ke target yang ada.
 - **CI (GitHub Actions):** `ruff`, `pytest`, build, lalu `git diff --exit-code site/`.
 
@@ -231,16 +250,16 @@ Catatan: di repo `pharmacy-warehouse`, push dan pull request tidak memicu GitHub
 ## 11. Kriteria selesai
 
 - [ ] `warehouse.vvizh.com/` dan `warehouse.vvizh.com/pharmacy/` live dengan HTTPS.
-- [ ] Setiap angka di halaman Pharmacy berasal dari `cases/pharmacy/data/`, dan build gagal bila rujukan apa pun rusak.
-- [ ] Semua 10 temuan tampil dengan grafik (atau tabel untuk #07), tabel data, dan tautan ke SQL-nya pada commit sumber.
-- [ ] Halaman terbaca utuh tanpa JavaScript dan rapi di lebar 360 px dan desktop.
+- [x] Setiap angka di halaman Pharmacy berasal dari `cases/pharmacy/data/`, dan build gagal bila rujukan apa pun rusak.
+- [x] Semua 10 temuan tampil dengan grafik, tabel data, dan tautan ke SQL-nya pada commit sumber.
+- [x] Halaman terbaca utuh tanpa JavaScript dan rapi di lebar 360 px dan desktop.
 - [ ] Dua kali build dari sumber yang sama menghasilkan `site/` yang identik, dan CI memastikan `site/` yang di-commit sesuai sumbernya.
-- [ ] Menambahkan kasus kedua hanya butuh `cases/<slug>/` baru, tanpa mengubah generator (dibuktikan dengan kasus contoh kecil di tes).
+- [x] Menambahkan kasus kedua hanya butuh `cases/<slug>/` baru, tanpa mengubah generator (dibuktikan dengan kasus contoh kecil di tes).
 - [ ] Kartu Pharmacy Warehouse di vvizh.com menautkan ke `/pharmacy/` sebagai situs live.
 
 ## 12. Pertanyaan terbuka
 
-- Teks Inggris setiap temuan disusun dari `analysis/README.md` (bahasa Indonesia) di repo kasus. Draf ditulis saat fase 3, lalu ditinjau pemilik sebelum terbit.
+- Teks Inggris setiap temuan disusun dari `analysis/README.md` (bahasa Indonesia) di repo kasus. Draf ditulis di fase 3 dan **menunggu tinjauan pemilik** sebelum terbit di fase 4.
 - Apakah dbt docs perlu dipindah ke `/pharmacy/docs/` supaya pengunjung tetap di satu domain? Ditunda sampai versi 1 terbit.
 - ~~Font: Google Fonts atau disajikan sendiri?~~ Diputuskan di fase 2: dimuat dari Google Fonts seperti vvizh.com, supaya sama persis dengan portfolio dan tanpa file font di repo. Bisa ditinjau ulang bila privasi atau kecepatan jadi masalah.
 - `og:image` belum ada: diagram arsitektur berupa SVG, yang tidak didukung sebagian besar layanan pratinjau tautan. Dikerjakan di fase 4 dengan WebP/PNG.

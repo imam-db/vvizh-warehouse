@@ -4,7 +4,7 @@ Situs `warehouse.vvizh.com`: satu tempat untuk kasus-kasus pemodelan data dan da
 
 Kasus pertama: [Pharmacy Warehouse](https://github.com/imam-db/pharmacy-warehouse), di `/pharmacy/`.
 
-**Status: dalam pembuatan** (fase 2 dari 5). Lihat [spesifikasi](docs/specs/warehouse-site.md) dan [roadmap](docs/roadmap.md).
+**Status: dalam pembuatan** (fase 3 dari 5). Lihat [spesifikasi](docs/specs/warehouse-site.md) dan [roadmap](docs/roadmap.md).
 
 ## Menjalankan
 
@@ -24,8 +24,8 @@ uv run pytest && uv run ruff check .
 
 | Folder | Isi |
 | --- | --- |
-| `cases/<slug>/` | `page.md` (teks halaman berbahasa Inggris dengan rujukan nilai) dan `data/` (salinan ekspor repo kasus, jangan diedit tangan) |
-| `src/warehouse_site/` | Generator: `data.py` (muat, validasi, `value()`), `fmt.py` (format angka), `render.py` (Jinja2 + markdown) |
+| `cases/<slug>/` | `page.md` (teks halaman berbahasa Inggris dengan rujukan nilai), `charts.toml` (grafik temuan) dan `data/` (salinan ekspor repo kasus, jangan diedit tangan) |
+| `src/warehouse_site/` | Generator: `data.py` (muat, validasi, `value()`), `fmt.py` (format angka), `render.py` (Jinja2 + markdown), `charts.py` (SVG), `findings.py` (grafik dari `charts.toml`) |
 | `templates/`, `static/` | Templat halaman dan CSS |
 | `schemas/` | Skema JSON kontrak data v1 |
 | `scripts/` | `build.py`, `sync_case.py` |

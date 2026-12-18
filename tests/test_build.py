@@ -115,3 +115,22 @@ def test_markdown_after_an_anchored_heading_is_rendered(site_root):
     tests_section = html.split('id="tests"', 1)[1].split('id="run"', 1)[0]
     assert "<ul>" in tests_section and "<strong>" in tests_section
     assert "**" not in html and "](" not in html
+
+
+def test_findings_get_charts_and_sql_links(site_root):
+    out = build(site_root)
+    demo = (out / "demo" / "index.html").read_text(encoding="utf-8")
+    assert demo.count('<svg class="chart"') == 1
+    assert "Jakarta (capital)" in demo  # label diterjemahkan lewat [labels]
+    assert 'href="https://github.com/example/demo/blob/main/analysis/01_omzet_per_kota.sql"' in demo
+    pharmacy = (out / "pharmacy" / "index.html").read_text(encoding="utf-8")
+    for n in range(1, 11):
+        assert f'id="finding-{n:02d}"' in pharmacy
+    assert pharmacy.count('<svg class="chart"') == 12
+
+
+def test_chart_without_a_finding_on_the_page_fails(site_root):
+    page = site_root / "cases" / "demo" / "page.md"
+    page.write_text(page.read_text(encoding="utf-8").replace("{{ finding('01') }}", ""), encoding="utf-8")
+    with pytest.raises(BuildError, match="tanpa finding"):
+        build(site_root)
