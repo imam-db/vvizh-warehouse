@@ -4,4 +4,30 @@ Situs `warehouse.vvizh.com`: satu tempat untuk kasus-kasus pemodelan data dan da
 
 Kasus pertama: [Pharmacy Warehouse](https://github.com/imam-db/pharmacy-warehouse), di `/pharmacy/`.
 
-**Status: tahap perancangan.** Lihat [spesifikasi](docs/specs/warehouse-site.md) dan [roadmap](docs/roadmap.md).
+**Status: dalam pembuatan** (fase 2 dari 5). Lihat [spesifikasi](docs/specs/warehouse-site.md) dan [roadmap](docs/roadmap.md).
+
+## Menjalankan
+
+Butuh [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv sync
+uv run python scripts/sync_case.py pharmacy --from ../pharmacy-warehouse   # salin export/ repo kasus
+uv run python scripts/build.py                                             # cases/ -> site/
+uv run python -m http.server 5177 --directory site                         # lihat di http://localhost:5177
+uv run pytest && uv run ruff check .
+```
+
+`site/` di-commit dan harus sama dengan hasil build dari sumbernya; tes `test_committed_site_matches_its_sources` memeriksanya.
+
+## Struktur
+
+| Folder | Isi |
+| --- | --- |
+| `cases/<slug>/` | `page.md` (teks halaman berbahasa Inggris dengan rujukan nilai) dan `data/` (salinan ekspor repo kasus, jangan diedit tangan) |
+| `src/warehouse_site/` | Generator: `data.py` (muat, validasi, `value()`), `fmt.py` (format angka), `render.py` (Jinja2 + markdown) |
+| `templates/`, `static/` | Templat halaman dan CSS |
+| `schemas/` | Skema JSON kontrak data v1 |
+| `scripts/` | `build.py`, `sync_case.py` |
+| `site/` | Hasil build yang di-deploy |
+| `tests/` | pytest, termasuk kasus contoh `demo` di `tests/fixtures/` |

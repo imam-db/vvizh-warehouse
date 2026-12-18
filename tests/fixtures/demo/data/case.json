@@ -1,0 +1,16 @@
+{
+  "analyses": ["01"],
+  "assets": [],
+  "data": {"period_end": "2024-12-31", "period_start": "2024-01-01"},
+  "dbt": {"models": 3, "seeds": 0, "tests": 5},
+  "docs_url": "https://example.github.io/demo/",
+  "repo_url": "https://github.com/example/demo",
+  "schema_version": "1.0",
+  "slug": "demo",
+  "stack": ["DuckDB", "dbt"],
+  "tables": [
+    {"fact_type": "transaction", "grain": "One order line", "kind": "fact", "name": "fct_order_line", "rows": 1200},
+    {"kind": "dimension", "name": "dim_customer", "rows": 40, "scd": 2, "summary": "Customers"}
+  ],
+  "title": "Demo Shop"
+}

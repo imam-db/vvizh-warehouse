@@ -1,0 +1,108 @@
+/* Token desain vvizh.com (ADR 0003, spesifikasi §8). */
+:root {
+  --bg: #060d0a;
+  --surface: #0c1712;
+  --line: #1c2b23;
+  --accent: #39ff8f;
+  --accent-dim: #39ff8f80;
+  --text: #e8e8e8;
+  --muted: #8a8a8a;
+  --font-heading: "DM Serif Display", Georgia, serif;
+  --font-body: "DM Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", "Courier New", monospace;
+  --measure: 70ch;
+  --wide: 72rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 1.0625rem/1.65 var(--font-body);
+  font-optical-sizing: auto;
+}
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible, .button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+code { font-family: var(--font-mono); font-size: 0.92em; }
+img { max-width: 100%; height: auto; display: block; }
+
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; z-index: 10; background: var(--bg); padding: 0.5rem 0.75rem; }
+
+.site-header, main, .site-footer { width: min(100% - 2.5rem, var(--wide)); margin-inline: auto; }
+.site-header {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  padding-block: 1.5rem; border-bottom: 1px solid var(--line);
+}
+.brand { font: 400 1.5rem/1 var(--font-heading); color: var(--text); text-decoration: none; }
+.brand .dot { color: var(--accent); }
+.brand-sub { font: 500 0.8rem/1 var(--font-mono); color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+.site-header nav { display: flex; gap: 1.25rem; font-size: 0.95rem; }
+.site-header nav a { color: var(--muted); text-decoration: none; }
+.site-header nav a:hover { color: var(--text); }
+
+h1, h2, h3 { font-family: var(--font-heading); font-weight: 400; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(2.25rem, 5vw + 1rem, 4rem); margin: 0.25rem 0 1rem; }
+h2 { font-size: clamp(1.75rem, 2vw + 1rem, 2.25rem); margin: 3.5rem 0 1rem; scroll-margin-top: 1.5rem; }
+h3 { font-size: 1.35rem; margin: 2rem 0 0.5rem; scroll-margin-top: 1.5rem; }
+.eyebrow { font: 500 0.8rem/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin: 0; }
+.lede { font-size: 1.2rem; color: var(--text); max-width: 60ch; }
+
+.intro, .hero { padding-block: 4rem 2rem; }
+.stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1px;
+  margin: 2rem 0; background: var(--line); border: 1px solid var(--line);
+}
+.stats div { background: var(--bg); padding: 1rem 1.25rem; }
+.stats dt { font: 500 0.75rem/1.3 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.stats dd { margin: 0.35rem 0 0; font: 400 1.75rem/1.1 var(--font-heading); }
+.stats-small dd { font-size: 1.35rem; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.button {
+  display: inline-block; padding: 0.65rem 1.1rem; border: 1px solid var(--accent);
+  background: var(--accent); color: var(--bg); font-weight: 700; text-decoration: none; border-radius: 4px;
+}
+.button-quiet { background: transparent; color: var(--accent); }
+
+.prose > * { max-width: var(--measure); }
+.prose > .table-wrap, .prose > figure { max-width: none; }
+.prose p, .prose li { color: var(--text); }
+.prose ul { padding-left: 1.2rem; }
+.prose li::marker { color: var(--accent); }
+.prose pre { background: var(--surface); border: 1px solid var(--line); padding: 1rem; overflow-x: auto; font-size: 0.9rem; }
+.prose pre code { font-size: inherit; }
+
+figure { margin: 2rem 0; }
+.figure-wide img { border: 1px solid var(--line); border-radius: 6px; }
+figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 0.5rem; }
+
+.table-wrap { overflow-x: auto; margin: 1.5rem 0; border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+caption { text-align: left; padding: 0.75rem 1rem; font: 500 0.8rem/1.4 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+th, td { padding: 0.6rem 1rem; text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
+thead th { font-weight: 500; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+tbody th { font-weight: 400; white-space: nowrap; }
+.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.prose table:not(.schema, .data) { border: 1px solid var(--line); }
+
+.case-list { list-style: none; padding: 0; display: grid; gap: 1.5rem; }
+.case-card { border: 1px solid var(--line); border-radius: 8px; padding: 1.75rem; background: var(--surface); }
+.case-card h3 { margin-top: 0; font-size: 1.75rem; }
+.case-card h3 a { color: var(--text); text-decoration: none; }
+.case-card h3 a:hover { color: var(--accent); }
+.stack { font: 400 0.85rem/1.4 var(--font-mono); color: var(--muted); }
+.more { font-weight: 500; }
+
+.site-footer { border-top: 1px solid var(--line); margin-top: 5rem; padding-block: 2rem 3rem; color: var(--muted); font-size: 0.9rem; }
+.site-footer p { max-width: var(--measure); }
+
+@media (max-width: 40rem) {
+  body { font-size: 1rem; }
+  .intro, .hero { padding-block: 2.5rem 1rem; }
+  .site-header { flex-direction: column; gap: 0.5rem; }
+  th, td { padding: 0.5rem 0.75rem; }
+}

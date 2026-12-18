@@ -242,4 +242,5 @@ Catatan: di repo `pharmacy-warehouse`, push dan pull request tidak memicu GitHub
 
 - Teks Inggris setiap temuan disusun dari `analysis/README.md` (bahasa Indonesia) di repo kasus. Draf ditulis saat fase 3, lalu ditinjau pemilik sebelum terbit.
 - Apakah dbt docs perlu dipindah ke `/pharmacy/docs/` supaya pengunjung tetap di satu domain? Ditunda sampai versi 1 terbit.
-- Font: dimuat dari Google Fonts seperti vvizh.com, atau disajikan sendiri dari `/assets/` demi privasi dan kecepatan? Diputuskan di fase 2.
+- ~~Font: Google Fonts atau disajikan sendiri?~~ Diputuskan di fase 2: dimuat dari Google Fonts seperti vvizh.com, supaya sama persis dengan portfolio dan tanpa file font di repo. Bisa ditinjau ulang bila privasi atau kecepatan jadi masalah.
+- `og:image` belum ada: diagram arsitektur berupa SVG, yang tidak didukung sebagian besar layanan pratinjau tautan. Dikerjakan di fase 4 dengan WebP/PNG.

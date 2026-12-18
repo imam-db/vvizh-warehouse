@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="intro">
+  <p class="eyebrow">Data modelling case studies</p>
+  <h1>From the database a business runs on, to the warehouse it can ask questions of.</h1>
+  <p class="lede">Each case starts with an operational database, models it into a star schema, tests the result against its source, and answers business questions with it. Every case has a public repository you can clone and rebuild from scratch.</p>
+</section>
+<section class="cases" aria-labelledby="cases-title">
+  <h2 id="cases-title">Cases</h2>
+  <ul class="case-list">
+  {% for card in cards %}
+    <li class="case-card">
+      <h3><a href="/{{ card.case.slug }}/">{{ card.case.title }}</a></h3>
+      <p>{{ card.page.front.summary }}</p>
+      <dl class="stats stats-small">
+      {% for stat in card.stats %}
+        <div><dt>{{ stat.label }}</dt><dd>{{ stat.value }}</dd></div>
+      {% endfor %}
+      </dl>
+      <p class="stack">{{ card.case.stack | join(" · ") }}</p>
+      <p><a class="more" href="/{{ card.case.slug }}/">Read the case <span aria-hidden="true">→</span></a></p>
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+{% endblock %}

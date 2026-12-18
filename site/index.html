@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vvizh warehouse</title>
+<meta name="description" content="Data modelling case studies by vvizh: from an operational database to a tested star schema, with the findings it makes possible.">
+<link rel="canonical" href="https://warehouse.vvizh.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="vvizh warehouse">
+<meta property="og:title" content="vvizh warehouse">
+<meta property="og:description" content="Data modelling case studies by vvizh: from an operational database to a tested star schema, with the findings it makes possible.">
+<meta property="og:url" content="https://warehouse.vvizh.com/">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=DM+Serif+Display&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="/">vvizh<span class="dot">.</span> <span class="brand-sub">warehouse</span></a>
+  <nav aria-label="Site">
+    <a href="https://vvizh.com">vvizh.com</a>
+  </nav>
+</header>
+<main id="main">
+<section class="intro">
+  <p class="eyebrow">Data modelling case studies</p>
+  <h1>From the database a business runs on, to the warehouse it can ask questions of.</h1>
+  <p class="lede">Each case starts with an operational database, models it into a star schema, tests the result against its source, and answers business questions with it. Every case has a public repository you can clone and rebuild from scratch.</p>
+</section>
+<section class="cases" aria-labelledby="cases-title">
+  <h2 id="cases-title">Cases</h2>
+  <ul class="case-list">
+    <li class="case-card">
+      <h3><a href="/pharmacy/">Pharmacy Warehouse</a></h3>
+      <p>A data warehouse built from a fictional pharmacy chain&#39;s operational database. A simulator writes a year of sales, stock and purchasing into Postgres, a nightly extract keeps every version of every row, and dbt turns it into a star schema that is tested against its source.</p>
+      <dl class="stats stats-small">
+        <div><dt>Sales lines</dt><dd>335,466</dd></div>
+        <div><dt>Star schema</dt><dd>4 facts · 8 dims</dd></div>
+        <div><dt>dbt tests</dt><dd>189</dd></div>
+      </dl>
+      <p class="stack">Postgres · Python · dbt · DuckDB · GitHub Actions</p>
+      <p><a class="more" href="/pharmacy/">Read the case <span aria-hidden="true">→</span></a></p>
+    </li>
+  </ul>
+</section>
+</main>
+<footer class="site-footer">
+  <p>Built from public repositories. Every number on this site is read from data the case repository exports, never typed by hand.</p>
+  <p><a href="https://vvizh.com">vvizh.com</a></p>
+</footer>
+</body>
+</html>

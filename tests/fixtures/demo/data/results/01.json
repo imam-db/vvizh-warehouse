@@ -1,0 +1,13 @@
+{
+  "id": "01",
+  "schema_version": "1.0",
+  "slug": "omzet_per_kota",
+  "sql_path": "analysis/01_omzet_per_kota.sql",
+  "tables": [
+    {
+      "columns": [{"name": "kota", "type": "VARCHAR"}, {"name": "omzet", "type": "DECIMAL(18,2)"}, {"name": "aktif", "type": "BOOLEAN"}],
+      "rows": [["Bandung", 1500000, true], ["Jakarta", 2500000.5, false], ["Medan", null, true]],
+      "title": "Omzet per kota"
+    }
+  ]
+}

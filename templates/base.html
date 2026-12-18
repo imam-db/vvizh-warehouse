@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}vvizh warehouse{% endblock %}</title>
+<meta name="description" content="{% block description %}Data modelling case studies by vvizh: from an operational database to a tested star schema, with the findings it makes possible.{% endblock %}">
+<link rel="canonical" href="{{ base_url }}{{ path }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="vvizh warehouse">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ self.description() }}">
+<meta property="og:url" content="{{ base_url }}{{ path }}">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=DM+Serif+Display&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="/">vvizh<span class="dot">.</span> <span class="brand-sub">warehouse</span></a>
+  <nav aria-label="Site">
+    {% block nav %}{% endblock %}
+    <a href="https://vvizh.com">vvizh.com</a>
+  </nav>
+</header>
+<main id="main">
+{% block main %}{% endblock %}
+</main>
+<footer class="site-footer">
+  {% block footer %}{% endblock %}
+  <p>Built from public repositories. Every number on this site is read from data the case repository exports, never typed by hand.</p>
+  <p><a href="https://vvizh.com">vvizh.com</a></p>
+</footer>
+</body>
+</html>

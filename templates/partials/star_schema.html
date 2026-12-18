@@ -1,0 +1,22 @@
+<div class="table-wrap">
+<table class="schema">
+  <caption>Fact tables</caption>
+  <thead><tr><th scope="col">Table</th><th scope="col">Type</th><th scope="col">Grain: one row is</th><th scope="col" class="num">Rows</th></tr></thead>
+  <tbody>
+  {% for t in case.meta.tables if t.kind == "fact" %}
+    <tr><th scope="row"><code>{{ t.name }}</code></th><td>{{ fact_type(t.fact_type) }}</td><td>{{ t.grain }}</td><td class="num">{{ t.rows | int }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table class="schema">
+  <caption>Dimensions</caption>
+  <thead><tr><th scope="col">Table</th><th scope="col">History</th><th scope="col">What it holds</th><th scope="col" class="num">Rows</th></tr></thead>
+  <tbody>
+  {% for t in case.meta.tables if t.kind == "dimension" %}
+    <tr><th scope="row"><code>{{ t.name }}</code></th><td>{% if t.scd is defined %}SCD Type {{ t.scd }}{% else %}–{% endif %}</td><td>{{ t.summary }}</td><td class="num">{{ t.rows | int }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

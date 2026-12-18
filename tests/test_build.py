@@ -1,0 +1,117 @@
+import filecmp
+import re
+from html.parser import HTMLParser
+from pathlib import Path
+
+import pytest
+
+from warehouse_site.data import BuildError
+from warehouse_site.render import build
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links, self.ids = [], set()
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if "id" in attrs:
+            self.ids.add(attrs["id"])
+        for key in ("href", "src"):
+            if attrs.get(key):
+                self.links.append(attrs[key])
+
+
+def parse(path: Path) -> Links:
+    parser = Links()
+    parser.feed(path.read_text(encoding="utf-8"))
+    return parser
+
+
+def resolve(out: Path, page: Path, link: str) -> tuple[Path, str]:
+    target, _, anchor = link.partition("#")
+    if not target:
+        return page, anchor
+    base = out if target.startswith("/") else page.parent
+    path = base / target.lstrip("/")
+    return (path / "index.html" if target.endswith("/") or path.is_dir() else path), anchor
+
+
+def test_build_writes_every_page_and_internal_links_resolve(site_root):
+    out = build(site_root)
+    pages = sorted(out.rglob("*.html"))
+    assert {p.relative_to(out).as_posix() for p in pages} == {
+        "index.html",
+        "404.html",
+        "pharmacy/index.html",
+        "demo/index.html",
+    }
+    for page in pages:
+        for link in parse(page).links:
+            if re.match(r"^(https?:|mailto:)", link):
+                continue
+            target, anchor = resolve(out, page, link)
+            assert target.is_file(), f"{page.relative_to(out)}: tautan {link} tidak menuju file"
+            if anchor and target.suffix == ".html":
+                assert anchor in parse(target).ids, f"{page.relative_to(out)}: anchor #{anchor} tidak ada"
+
+
+def test_build_is_deterministic(site_root, tmp_path):
+    first = build(site_root, tmp_path / "a")
+    second = build(site_root, tmp_path / "b")
+    compare = filecmp.dircmp(first, second)
+
+    def same(cmp) -> bool:
+        return not (cmp.left_only or cmp.right_only or cmp.diff_files) and all(same(s) for s in cmp.subdirs.values())
+
+    assert same(compare)
+    for path in first.rglob("*.html"):
+        assert filecmp.cmp(path, second / path.relative_to(first), shallow=False)
+
+
+def test_second_case_needs_no_generator_change(site_root):
+    out = build(site_root)
+    home = (out / "index.html").read_text(encoding="utf-8")
+    demo = (out / "demo" / "index.html").read_text(encoding="utf-8")
+    assert 'href="/demo/"' in home and 'href="/pharmacy/"' in home
+    assert "Jakarta sold Rp 2.5 million, 1.7 times Bandung." in demo
+    assert '<td class="num">2,500,000.5</td>' in demo
+    assert "<td>yes</td>" in demo and '<td class="num">\u2013</td>' in demo  # null di kolom angka
+
+
+def test_pharmacy_page_numbers_come_from_data(site_root):
+    out = build(site_root)
+    html = (out / "pharmacy" / "index.html").read_text(encoding="utf-8")
+    assert "<dd>335,466</dd>" in html
+    assert "<dd>Rp 7.92 billion</dd>" in html
+    assert "Net sales, 2025" in html
+    assert "{{" not in html and "{%" not in html
+
+
+def test_broken_reference_in_page_fails_the_build(site_root):
+    page = site_root / "cases" / "demo" / "page.md"
+    page.write_text(page.read_text(encoding="utf-8").replace("'Jakarta'", "'Jakarta Raya'", 1), encoding="utf-8")
+    with pytest.raises(BuildError, match="0 baris"):
+        build(site_root)
+
+
+def test_committed_site_matches_its_sources(tmp_path):
+    """Sama dengan cek CI: site/ yang di-commit harus sama dengan hasil build dari sumbernya."""
+    fresh = build(ROOT, tmp_path / "site")
+    committed = ROOT / "site"
+    files = sorted(p.relative_to(fresh) for p in fresh.rglob("*") if p.is_file())
+    assert files == sorted(p.relative_to(committed) for p in committed.rglob("*") if p.is_file())
+    for rel in files:
+        assert filecmp.cmp(fresh / rel, committed / rel, shallow=False), f"site/{rel.as_posix()} usang"
+
+
+def test_markdown_after_an_anchored_heading_is_rendered(site_root):
+    """Regresi: regex heading dulu memakan baris kosong, sehingga daftar sesudahnya tampil sebagai teks mentah."""
+    out = build(site_root)
+    html = (out / "pharmacy" / "index.html").read_text(encoding="utf-8")
+    tests_section = html.split('id="tests"', 1)[1].split('id="run"', 1)[0]
+    assert "<ul>" in tests_section and "<strong>" in tests_section
+    assert "**" not in html and "](" not in html

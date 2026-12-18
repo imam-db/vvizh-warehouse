@@ -5,8 +5,8 @@ Rincian teknis: [specs/warehouse-site.md](specs/warehouse-site.md) (§10 langkah
 | Fase | Isi | Repo | Status |
 | --- | --- | --- | --- |
 | 0 | Fondasi dokumen: ADR 0001–0003, spesifikasi, roadmap | vvizh-warehouse | Selesai |
-| 1 | Ekspor kontrak v1 (`export/` berisi `case.json`, `results/*.json`, aset) | pharmacy-warehouse | Selesai (branch `feat/site-export`, belum di-commit) |
-| 2 | Kerangka generator: validasi data, `value()`, format angka, beranda, halaman kasus tanpa grafik, sinkronisasi | vvizh-warehouse | Belum |
+| 1 | Ekspor kontrak v1 (`export/` berisi `case.json`, `results/*.json`, aset) | pharmacy-warehouse | Selesai |
+| 2 | Kerangka generator: validasi data, `value()`, format angka, beranda, halaman kasus tanpa grafik, sinkronisasi | vvizh-warehouse | Selesai (branch `feat/generator`, belum di-commit) |
 | 3 | Grafik SVG dan 10 temuan Pharmacy (teks Inggris, ditinjau pemilik) | vvizh-warehouse | Belum |
 | 4 | CI, `wrangler.jsonc`, repo publik, deploy, custom domain `warehouse.vvizh.com` | vvizh-warehouse | Belum |
 | 5 | Kartu Pharmacy di vvizh.com menjadi situs live ke `/pharmacy/` | vvizh | Belum |

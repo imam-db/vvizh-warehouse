@@ -1,0 +1,11 @@
+<div class="table-wrap">
+<table class="data">
+  <caption>{{ caption }}</caption>
+  <thead><tr>{% for c in table.columns %}<th scope="col"{% if c.type is match_numeric %} class="num"{% endif %}><code>{{ c.name }}</code></th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in table.rows %}
+    <tr>{% for v in row %}<td{% if table.columns[loop.index0].type is match_numeric %} class="num"{% endif %}>{{ cell(v, table.columns[loop.index0].type) }}</td>{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

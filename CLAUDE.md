@@ -2,9 +2,17 @@
 
 Situs statis `warehouse.vvizh.com`, wadah kasus pemodelan data (ADR 0001). Generator Python + Jinja2 menulis `site/` yang di-commit; grafik berupa SVG saat build; deploy oleh Cloudflare Workers Builds (ADR 0003). Data setiap kasus disalin dari `export/` repo kasusnya ke `cases/<slug>/data/` (ADR 0002). Rincian: `docs/specs/warehouse-site.md`.
 
+## Perintah
+
+- `uv run python scripts/sync_case.py <slug> --from ../<repo-kasus>` — salin `export/` repo kasus ke `cases/<slug>/data/` (repo kasus harus bersih)
+- `uv run python scripts/build.py` — bangun `site/`; jalankan sebelum setiap commit yang mengubah `cases/`, `templates/`, `static/` atau `src/`
+- `uv run pytest` dan `uv run ruff check .` / `uv run ruff format .`
+- Pratinjau: `uv run python -m http.server 5177 --directory site`
+
 ## Aturan
 
-- Angka di halaman tidak pernah diketik tangan: rujuk dengan `value()` (spesifikasi §6). Jangan mengedit `cases/*/data/` dengan tangan; jalankan sinkronisasi.
+- Angka di halaman tidak pernah diketik tangan: rujuk dengan `value()`, `rows()`, `count()` atau `case.*` (spesifikasi §6). Kolom boolean di data bernilai `true`/`false`, bukan "ya"/"tidak".
+- Di `page.md`, `{#anchor}` di akhir heading memberi id; komentar Jinja memakai `{## ... ##}`. Jangan mengedit `cases/*/data/` dengan tangan; jalankan sinkronisasi.
 - Isi situs berbahasa Inggris; dokumen repo berbahasa Indonesia.
 - Desain mengikuti token vvizh.com (spesifikasi §8).
 
