@@ -96,14 +96,16 @@ Ditulis repo kasus ke `export/`. Semua file UTF-8 dengan kunci terurut dan tanpa
   "title": "Pharmacy Warehouse",
   "repo_url": "https://github.com/imam-db/pharmacy-warehouse",
   "docs_url": "https://imam-db.github.io/pharmacy-warehouse/",
-  "source_commit": "<sha commit repo kasus saat ekspor>",
-  "data": { "seed": 42, "period_start": "2025-01-01", "period_end": "2025-12-31", "branches": 9 },
+  "data": { "seed": 42, "period_start": "2025-01-01", "period_end": "2025-12-31", "stores": 8, "branches": 9 },
   "stack": ["Postgres", "Python", "dbt", "DuckDB", "GitHub Actions"],
   "dbt": { "models": 37, "tests": 189, "seeds": 1 },
   "tables": [
-    { "name": "fct_sales_line", "kind": "fact", "fact_type": "transaction", "grain": "...", "rows": 335466 },
-    { "name": "dim_product", "kind": "dimension", "scd": 2, "rows": 134 }
+    { "name": "fct_sales_line", "kind": "fact", "fact_type": "transaction",
+      "grain": "One line item on one till transaction", "rows": 335466 },
+    { "name": "dim_product", "kind": "dimension", "scd": 2,
+      "summary": "Products, versioned when name, category, drug class, prescription rule or price changes", "rows": 221 }
   ],
+  "analyses": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"],
   "assets": ["architecture.svg"]
 }
 ```
@@ -126,11 +128,18 @@ Ditulis repo kasus ke `export/`. Semua file UTF-8 dengan kunci terurut dan tanpa
 }
 ```
 
+- `fact_type`: `transaction`, `periodic_snapshot`, atau `accumulating_snapshot`. `scd` hanya ada pada dimensi yang berversi (1 atau 2).
+- `kind`, `fact_type`, `grain`, `scd`, dan `summary` berasal dari `config.meta` model dbt di repo kasus, sehingga sumbernya satu dan ikut tampil di dbt docs. Teksnya sudah berbahasa Inggris.
+- `case.json` tidak memuat commit sumber, supaya isinya tidak berubah di setiap commit repo kasus. Commit sumber dicatat situs di `cases/<slug>/data/SOURCE`.
+
 Aturan:
 
 - Nilai disimpan mentah: angka sebagai angka, tanggal sebagai string ISO, null sebagai `null`. Tidak ada pemisah ribuan atau satuan di dalam nilai.
 - Nama kolom mengikuti SQL repo kasus apa adanya, walaupun berbahasa Indonesia. Label tampilan ditentukan di `charts.toml`.
 - Urutan tabel di dalam satu file sama dengan urutan query di file SQL-nya.
+- `sql_path` boleh menunjuk ke folder bila analisisnya terdiri dari beberapa file (mis. `analysis/10_oltp_vs_star/`).
+- Angka desimal dibulatkan ke 6 angka di belakang koma, cukup untuk tampilan dan menghapus derau penjumlahan paralel.
+- Pengecualian determinisme: waktu eksekusi query (analisis 10) adalah hasil ukur dan berubah di setiap run.
 - `assets/` hanya berisi gambar yang dibuat repo kasus sendiri (mis. diagram arsitektur).
 - Perubahan yang tidak kompatibel (mengganti nama atau menghapus kunci) menaikkan versi ke `2.0`, dan situs menambahkan skema baru alih-alih mengubah yang lama.
 

@@ -2,7 +2,18 @@
 
 | Tanggal | PR | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-18 | – | Spesifikasi §5 disesuaikan dengan ekspor Pharmacy yang sudah jadi: tanpa `source_commit`, meta tabel dari dbt, daftar `analyses` | [spesifikasi §5](docs/specs/warehouse-site.md#5-kontrak-data-versi-1) |
 | 2026-12-18 | – | Fase 0: fondasi dokumen, spesifikasi situs, ADR 0001–0003 | [spesifikasi](docs/specs/warehouse-site.md), [ADR 0001](docs/adr/0001-satu-situs-wadah-banyak-kasus.md), [0002](docs/adr/0002-kontrak-data-ekspor-kasus.md), [0003](docs/adr/0003-situs-statis-dari-generator-python.md) |
+
+
+## 2026-12-18 — Kontrak data v1 disesuaikan dengan ekspor Pharmacy
+
+### Diubah
+
+- `case.json` tidak memuat commit sumber lagi, supaya isinya tidak berubah di setiap commit repo kasus; commit sumber tetap dicatat di `cases/<slug>/data/SOURCE`.
+- `kind`, `fact_type`, `grain`, `scd`, dan `summary` setiap tabel berasal dari `config.meta` model dbt di repo kasus. `data` menambahkan `stores`; daftar `analyses` ditambahkan.
+- Aturan baru: `sql_path` boleh berupa folder, desimal dibulatkan 6 angka, waktu eksekusi query dikecualikan dari determinisme.
+- Roadmap: fase 1 selesai di repo pharmacy-warehouse.
 
 ## 2026-12-18 — Fase 0: fondasi dokumen
 
