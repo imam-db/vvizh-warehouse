@@ -2,7 +2,7 @@
 
 | Date | PR | Change | Spec / ADR |
 | --- | --- | --- | --- |
-| 2026-12-19 | – | Repo translated to English: code comments, messages, docs, ADRs, spec and changelog; ADR files renamed to English slugs | [ADR 0004](docs/adr/0004-english-only.md) |
+| 2026-12-19 | [#1](https://github.com/imam-db/vvizh-warehouse/pull/1) | Repo translated to English: code comments, messages, docs, ADRs, spec and changelog; ADR files renamed to English slugs | [ADR 0004](docs/adr/0004-english-only.md) |
 | 2026-12-19 | – | Phase 5: the Pharmacy Warehouse card on vvizh.com links to `/pharmacy/`; all done criteria met | [spec §11](docs/specs/warehouse-site.md) |
 | 2026-12-19 | – | Site live at warehouse.vvizh.com (Cloudflare Workers Builds) | [spec §4.1](docs/specs/warehouse-site.md) |
 | 2026-12-18 | – | Public repo on GitHub, first CI run green | [roadmap](docs/roadmap.md) |
