@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "case.json, kontrak v1",
+  "title": "case.json, contract v1",
   "type": "object",
   "required": ["schema_version", "slug", "title", "repo_url", "docs_url", "data", "stack", "dbt", "tables", "analyses", "assets"],
   "additionalProperties": false,

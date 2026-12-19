@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "results/<id>.json, kontrak v1",
+  "title": "results/<id>.json, contract v1",
   "type": "object",
   "required": ["schema_version", "id", "slug", "sql_path", "tables"],
   "additionalProperties": false,

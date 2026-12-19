@@ -1,8 +1,8 @@
-"""Grafik SVG inline yang digambar saat build (ADR 0003, spesifikasi §8).
+"""Inline SVG charts drawn at build time (ADR 0003, spec §8).
 
-Setiap fungsi menerima data yang sudah disiapkan (label dan angka) dan mengembalikan satu elemen <svg> lengkap dengan
-<title> dan <desc>. Koordinat dibulatkan ke satu desimal, sehingga data yang sama selalu menghasilkan teks yang sama.
-Lebar tetap 720 satuan; SVG menyesuaikan lebar wadahnya lewat viewBox.
+Each function takes prepared data (labels and numbers) and returns one complete <svg> element with <title> and
+<desc>. Coordinates are rounded to one decimal, so the same data always produces the same text.
+The width is fixed at 720 units; the SVG adapts to its container's width through the viewBox.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from collections.abc import Callable, Sequence
 from html import escape
 
 WIDTH = 720
-ROW = 26  # tinggi baris batang
+ROW = 26  # height of a bar row
 FONT = 'font-family="DM Mono, Courier New, monospace"'
 COLORS = {"accent": "#39ff8f", "dim": "#39ff8f59", "grey": "#8a8a8a", "line": "#1c2b23", "text": "#e8e8e8"}
 
@@ -25,7 +25,7 @@ def _n(value: float) -> str:
 
 
 def _nice_top(value: float, steps: int = 4) -> float:
-    """Batas atas sumbu yang habis dibagi `steps` dengan langkah 1, 2, 2.5 atau 5 × 10^k: 18.9 -> 20."""
+    """An axis upper bound that divides evenly by `steps`, with a step of 1, 2, 2.5 or 5 × 10^k: 18.9 -> 20."""
     if value <= 0:
         return 1.0
     raw = value / steps
@@ -35,7 +35,7 @@ def _nice_top(value: float, steps: int = 4) -> float:
 
 
 def _label_width(labels: Sequence[str], minimum: int = 60, maximum: int = 260) -> int:
-    """Perkiraan lebar kolom label: ±7.4 satuan per karakter DM Mono 12 px."""
+    """Estimated width of the label column: about 7.4 units per character of DM Mono 12 px."""
     return max(minimum, min(maximum, round(max((len(s) for s in labels), default=0) * 7.4) + 12))
 
 
@@ -65,13 +65,13 @@ def _legend(items: Sequence[tuple[str, str]], y: float) -> list[str]:
 
 def _check(rows: Sequence, allow_null: bool = True) -> None:
     if not rows:
-        raise ValueError("grafik butuh paling sedikit satu baris data")
+        raise ValueError("a chart needs at least one data row")
     if not allow_null and any(v is None for row in rows for v in row[1:]):
-        raise ValueError("grafik ini tidak bisa menggambar nilai null; saring barisnya di query atau pakai bars")
+        raise ValueError("this chart cannot draw a null value; filter the rows in the query or use bars")
 
 
 def _show(fmt: Format) -> Format:
-    """Format yang menampilkan null sebagai tanda pisah; batangnya digambar sepanjang nol."""
+    """A format that shows null as a dash; its bar is drawn with zero length."""
     return lambda v: "–" if v is None else fmt(v)
 
 
@@ -81,7 +81,7 @@ def bars(
     title: str,
     highlight: Sequence[str] = (),
 ) -> str:
-    """Batang horizontal, satu seri. Baris di `highlight` diberi warna aksen; sisanya redup."""
+    """Horizontal bars, one series. Rows in `highlight` get the accent colour; the rest are dimmed."""
     _check(rows)
     fmt = _show(fmt)
     lw = _label_width([r[0] for r in rows])
@@ -109,10 +109,10 @@ def paired_bars(
     title: str,
     shared_scale: bool = True,
 ) -> str:
-    """Dua batang per baris (mis. porsi member vs porsi pendapatan), dengan legenda di atas.
+    """Two bars per row (e.g. member share vs revenue share), with a legend on top.
 
-    Dengan shared_scale=False tiap seri diskalakan ke maksimumnya sendiri: untuk dua ukuran yang besarnya jauh
-    berbeda, supaya polanya terbandingkan. Deskripsi grafik menyebutkannya.
+    With shared_scale=False each series is scaled to its own maximum: for two measures of very different size,
+    so that their patterns can be compared. The chart description says so.
     """
     _check(rows)
     fmt = _show(fmt)
@@ -148,7 +148,7 @@ def dumbbell(
     fmt: Format,
     title: str,
 ) -> str:
-    """Dua titik per baris dihubungkan garis: nilai sebelum (abu) dan sesudah (aksen)."""
+    """Two points per row joined by a line: the before value (grey) and the after value (accent)."""
     _check(rows, allow_null=False)
     lw = _label_width([r[0] for r in rows])
     value_w = 120
@@ -183,14 +183,14 @@ def heatmap(
     fmt: Format,
     title: str,
 ) -> str:
-    """Matriks baris × kolom; makin tinggi nilainya makin pekat. Sel kosong (None) digambar sebagai garis tipis."""
+    """A row × column matrix; a higher value gets a denser colour. An empty cell (None) is drawn as a thin line."""
     _check(rows)
     lw = _label_width([r[0] for r in rows])
     cell_w = (WIDTH - lw) / len(columns)
     cell_h = 30
     values = [v for _, vs in rows for v in vs if v is not None]
     if not values:
-        raise ValueError("heatmap tanpa satu pun nilai")
+        raise ValueError("heatmap without a single value")
     low, high = min(values), max(values)
     body = []
     for j, column in enumerate(columns):
@@ -226,9 +226,9 @@ def lines(
     fmt: Format,
     title: str,
 ) -> str:
-    """Garis per seri di atas sumbu kategori. Seri pertama berwarna aksen, berikutnya abu putus-putus."""
+    """One line per series over a category axis. The first series is accent-coloured, the next ones are dashed grey."""
     if not x_labels or not series:
-        raise ValueError("grafik garis butuh label sumbu x dan paling sedikit satu seri")
+        raise ValueError("a line chart needs x axis labels and at least one series")
     _check([(name, *values) for name, values in series], allow_null=False)
     left, right, top_pad, height = 56, 16, 34, 220
     span_x = WIDTH - left - right

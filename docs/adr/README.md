@@ -1,9 +1,10 @@
 # Architecture Decision Records
 
-Catatan **kenapa** keputusan besar diambil. ADR yang sudah diterima tidak diubah isinya; bila keputusan berubah, tulis ADR baru dan tandai yang lama "Digantikan oleh NNNN". Templat: [templat.md](templat.md).
+Records of **why** big decisions were made. An accepted ADR is not edited; when a decision changes, write a new ADR and mark the old one "Superseded by NNNN". Template: [template.md](template.md).
 
-| No. | Judul | Status | Tanggal |
+| No. | Title | Status | Date |
 | --- | --- | --- | --- |
-| [0001](0001-satu-situs-wadah-banyak-kasus.md) | warehouse.vvizh.com sebagai satu situs wadah banyak kasus, satu repo per kasus | Diterima | 2026-12-18 |
-| [0002](0002-kontrak-data-ekspor-kasus.md) | Kontrak data: repo kasus mengekspor JSON berversi, situs menyalinnya ke repo | Diterima | 2026-12-18 |
-| [0003](0003-situs-statis-dari-generator-python.md) | Situs statis dari generator Python, hasilnya di-commit, di-host di Cloudflare Workers | Diterima | 2026-12-18 |
+| [0001](0001-one-site-many-cases.md) | warehouse.vvizh.com as one site for many cases, one repo per case | Accepted | 2026-12-18 |
+| [0002](0002-case-export-data-contract.md) | Data contract: case repos export versioned JSON, the site vendors a copy | Accepted | 2026-12-18 |
+| [0003](0003-static-site-from-python-generator.md) | Static site from a Python generator, output committed, hosted on Cloudflare Workers | Accepted; language of repo docs superseded by 0004 | 2026-12-18 |
+| [0004](0004-english-only.md) | Code, docs and commit messages in English | Accepted | 2026-12-19 |

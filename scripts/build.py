@@ -1,8 +1,8 @@
-"""Bangun situs: cases/ + templates/ + static/ -> site/ (ADR 0003).
+"""Build the site: cases/ + templates/ + static/ -> site/ (ADR 0003).
 
     uv run python scripts/build.py
 
-Gagal dengan pesan yang jelas bila data tidak sesuai kontrak atau rujukan nilai di page.md rusak.
+Fails with a clear message when the data breaks the contract or a value reference in page.md is broken.
 """
 
 from __future__ import annotations
@@ -21,9 +21,9 @@ def main() -> None:
     try:
         out = build(ROOT)
     except BuildError as exc:
-        raise SystemExit(f"build gagal: {exc}") from None
+        raise SystemExit(f"build failed: {exc}") from None
     files = sorted(p.relative_to(ROOT).as_posix() for p in out.rglob("*") if p.is_file())
-    print(f"{len(files)} file di {out.relative_to(ROOT).as_posix()}/")
+    print(f"{len(files)} files in {out.relative_to(ROOT).as_posix()}/")
 
 
 if __name__ == "__main__":

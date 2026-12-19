@@ -1,4 +1,4 @@
-"""Muat dan validasi data kasus (kontrak v1, ADR 0002), dan rujuk nilainya lewat value()."""
+"""Load and validate case data (contract v1, ADR 0002), and reference its values through value()."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ SUPPORTED_MAJOR = "1"
 
 
 class BuildError(Exception):
-    """Data atau rujukan yang rusak. Build berhenti dengan pesan ini."""
+    """Broken data or a broken reference. The build stops with this message."""
 
 
 @dataclass
@@ -28,44 +28,46 @@ class Case:
         return self.meta["slug"]
 
     def value(self, analysis: str, *, table: int, col: str, where: dict | None = None) -> object:
-        """Nilai satu sel: tabel ke-`table` (mulai 1) di hasil `analysis`, baris yang cocok dengan `where`.
+        """The value of one cell: table number `table` (from 1) in the result of `analysis`, the row matching `where`.
 
-        Gagal bila filter tidak menemukan tepat satu baris, kolomnya tidak ada, atau nilainya null (spesifikasi §6).
+        Fails when the filter does not find exactly one row, the column does not exist, or the value is null (spec §6).
         """
         where = where or {}
-        ref = f"value({analysis!r}, table={table}, col={col!r}, where={where!r}) di kasus {self.slug!r}"
+        ref = f"value({analysis!r}, table={table}, col={col!r}, where={where!r}) in case {self.slug!r}"
         if analysis not in self.results:
-            raise BuildError(f"{ref}: analisis tidak ada")
+            raise BuildError(f"{ref}: analysis does not exist")
         tables = self.results[analysis]["tables"]
         if not 1 <= table <= len(tables):
-            raise BuildError(f"{ref}: hanya ada {len(tables)} tabel")
+            raise BuildError(f"{ref}: table {table} does not exist ({len(tables)} available)")
         data = tables[table - 1]
         names = [c["name"] for c in data["columns"]]
         for name in [col, *where]:
             if name not in names:
-                raise BuildError(f"{ref}: kolom {name!r} tidak ada; kolom yang ada: {', '.join(names)}")
+                raise BuildError(f"{ref}: column {name!r} does not exist; existing columns: {', '.join(names)}")
         rows = [row for row in data["rows"] if all(row[names.index(k)] == v for k, v in where.items())]
         if len(rows) != 1:
-            raise BuildError(f"{ref}: filter cocok dengan {len(rows)} baris, harus tepat 1")
+            raise BuildError(f"{ref}: filter matches {len(rows)} rows, must be exactly 1")
         result = rows[0][names.index(col)]
         if result is None:
-            raise BuildError(f"{ref}: nilainya null")
+            raise BuildError(f"{ref}: the value is null")
         return result
 
     def column(self, analysis: str, *, table: int, col: str, where: dict | None = None) -> list[float]:
-        """Semua nilai angka di satu kolom (baris yang cocok dengan `where`), untuk total, minimum, dan maksimum."""
+        """All numeric values in one column (rows matching `where`), for total, minimum and maximum."""
         data = self.table(analysis, table)
         names = [c["name"] for c in data["columns"]]
         for name in [col, *(where or {})]:
             if name not in names:
-                raise BuildError(f"kolom {name!r} tidak ada di {analysis}/{table}; kolom yang ada: {', '.join(names)}")
+                raise BuildError(
+                    f"column {name!r} does not exist in {analysis}/{table}; existing columns: {', '.join(names)}"
+                )
         picked = [
             row[names.index(col)]
             for row in data["rows"]
             if all(row[names.index(k)] == v for k, v in (where or {}).items())
         ]
         if not picked or any(not isinstance(v, (int, float)) or isinstance(v, bool) for v in picked):
-            raise BuildError(f"kolom {col!r} di {analysis}/{table}: tidak ada baris cocok, atau ada nilai bukan angka")
+            raise BuildError(f"column {col!r} in {analysis}/{table}: no matching rows, or a value is not a number")
         return picked
 
     def total(self, analysis: str, **kwargs) -> float:
@@ -78,19 +80,19 @@ class Case:
         return max(self.column(analysis, **kwargs))
 
     def rows(self, name: str) -> int:
-        """Jumlah baris tabel marts `name` menurut case.json."""
+        """Row count of the marts table `name` according to case.json."""
         for table in self.meta["tables"]:
             if table["name"] == name:
                 return table["rows"]
-        raise BuildError(f"tabel {name!r} tidak ada di case.json kasus {self.slug!r}")
+        raise BuildError(f"table {name!r} does not exist in case.json of case {self.slug!r}")
 
     def count(self, kind: str) -> int:
-        """Jumlah tabel marts berjenis `kind` (fact atau dimension)."""
+        """Number of marts tables of kind `kind` (fact or dimension)."""
         return sum(1 for table in self.meta["tables"] if table["kind"] == kind)
 
     def table(self, analysis: str, table: int) -> dict:
         if analysis not in self.results or not 1 <= table <= len(self.results[analysis]["tables"]):
-            raise BuildError(f"tabel {table} di analisis {analysis!r} kasus {self.slug!r} tidak ada")
+            raise BuildError(f"table {table} in analysis {analysis!r} of case {self.slug!r} does not exist")
         return self.results[analysis]["tables"][table - 1]
 
 
@@ -102,27 +104,27 @@ def _validator(name: str) -> Draft202012Validator:
 def _check(validator: Draft202012Validator, obj: dict, where: Path) -> None:
     errors = sorted(validator.iter_errors(obj), key=lambda e: list(e.absolute_path))
     if errors:
-        lines = [f"  {'/'.join(map(str, e.absolute_path)) or '(akar)'}: {e.message}" for e in errors[:10]]
-        raise BuildError(f"{where} tidak sesuai kontrak:\n" + "\n".join(lines))
+        lines = [f"  {'/'.join(map(str, e.absolute_path)) or '(root)'}: {e.message}" for e in errors[:10]]
+        raise BuildError(f"{where} does not match the contract:\n" + "\n".join(lines))
 
 
 def _read_json(path: Path) -> dict:
     if not path.exists():
-        raise BuildError(f"{path} tidak ada")
+        raise BuildError(f"{path} does not exist")
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
-        raise BuildError(f"{path} bukan JSON yang valid: {exc}") from exc
+        raise BuildError(f"{path} is not valid JSON: {exc}") from exc
 
 
 def _major(obj: dict, where: Path) -> None:
     version = str(obj.get("schema_version", ""))
     if version.split(".")[0] != SUPPORTED_MAJOR:
-        raise BuildError(f"{where}: schema_version {version!r} tidak didukung (didukung: {SUPPORTED_MAJOR}.x)")
+        raise BuildError(f"{where}: schema_version {version!r} is not supported (supported: {SUPPORTED_MAJOR}.x)")
 
 
 def load_case(data_dir: Path) -> Case:
-    """Baca case.json, results/*.json, assets/ dan SOURCE dari satu folder data, lalu validasi semuanya."""
+    """Read case.json, results/*.json, assets/ and SOURCE from one data folder, then validate everything."""
     case_path = data_dir / "case.json"
     meta = _read_json(case_path)
     _major(meta, case_path)
@@ -136,17 +138,17 @@ def load_case(data_dir: Path) -> Case:
         _major(result, path)
         _check(results_validator, result, path)
         if result["id"] != analysis:
-            raise BuildError(f"{path}: id {result['id']!r} tidak sama dengan nama file")
+            raise BuildError(f"{path}: id {result['id']!r} does not match the file name")
         for number, table in enumerate(result["tables"], start=1):
             width = len(table["columns"])
             bad = [i for i, row in enumerate(table["rows"], start=1) if len(row) != width]
             if bad:
-                raise BuildError(f"{path}: tabel {number} baris {bad[0]} tidak punya {width} kolom")
+                raise BuildError(f"{path}: table {number} row {bad[0]} does not have {width} columns")
         results[analysis] = result
 
     for asset in meta["assets"]:
         if not (data_dir / "assets" / asset).is_file():
-            raise BuildError(f"{data_dir / 'assets' / asset} disebut di case.json tapi tidak ada")
+            raise BuildError(f"{data_dir / 'assets' / asset} is listed in case.json but does not exist")
 
     source = {}
     source_path = data_dir / "SOURCE"

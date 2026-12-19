@@ -54,9 +54,9 @@ def test_build_writes_every_page_and_internal_links_resolve(site_root):
             if re.match(r"^(https?:|mailto:)", link):
                 continue
             target, anchor = resolve(out, page, link)
-            assert target.is_file(), f"{page.relative_to(out)}: tautan {link} tidak menuju file"
+            assert target.is_file(), f"{page.relative_to(out)}: link {link} does not point to a file"
             if anchor and target.suffix == ".html":
-                assert anchor in parse(target).ids, f"{page.relative_to(out)}: anchor #{anchor} tidak ada"
+                assert anchor in parse(target).ids, f"{page.relative_to(out)}: anchor #{anchor} does not exist"
 
 
 def test_build_is_deterministic(site_root, tmp_path):
@@ -79,7 +79,7 @@ def test_second_case_needs_no_generator_change(site_root):
     assert 'href="/demo/"' in home and 'href="/pharmacy/"' in home
     assert "Jakarta sold Rp 2.5 million, 1.7 times Bandung." in demo
     assert '<td class="num">2,500,000.5</td>' in demo
-    assert "<td>yes</td>" in demo and '<td class="num">\u2013</td>' in demo  # null di kolom angka
+    assert "<td>yes</td>" in demo and '<td class="num">\u2013</td>' in demo  # null in a numeric column
 
 
 def test_pharmacy_page_numbers_come_from_data(site_root):
@@ -94,22 +94,22 @@ def test_pharmacy_page_numbers_come_from_data(site_root):
 def test_broken_reference_in_page_fails_the_build(site_root):
     page = site_root / "cases" / "demo" / "page.md"
     page.write_text(page.read_text(encoding="utf-8").replace("'Jakarta'", "'Jakarta Raya'", 1), encoding="utf-8")
-    with pytest.raises(BuildError, match="0 baris"):
+    with pytest.raises(BuildError, match="0 rows"):
         build(site_root)
 
 
 def test_committed_site_matches_its_sources(tmp_path):
-    """Sama dengan cek CI: site/ yang di-commit harus sama dengan hasil build dari sumbernya."""
+    """Same as the CI check: the committed site/ must match the build output from its sources."""
     fresh = build(ROOT, tmp_path / "site")
     committed = ROOT / "site"
     files = sorted(p.relative_to(fresh) for p in fresh.rglob("*") if p.is_file())
     assert files == sorted(p.relative_to(committed) for p in committed.rglob("*") if p.is_file())
     for rel in files:
-        assert filecmp.cmp(fresh / rel, committed / rel, shallow=False), f"site/{rel.as_posix()} usang"
+        assert filecmp.cmp(fresh / rel, committed / rel, shallow=False), f"site/{rel.as_posix()} is stale"
 
 
 def test_markdown_after_an_anchored_heading_is_rendered(site_root):
-    """Regresi: regex heading dulu memakan baris kosong, sehingga daftar sesudahnya tampil sebagai teks mentah."""
+    """Regression: the heading regex used to swallow the blank line, so a list after it showed as raw text."""
     out = build(site_root)
     html = (out / "pharmacy" / "index.html").read_text(encoding="utf-8")
     tests_section = html.split('id="tests"', 1)[1].split('id="run"', 1)[0]
@@ -121,7 +121,7 @@ def test_findings_get_charts_and_sql_links(site_root):
     out = build(site_root)
     demo = (out / "demo" / "index.html").read_text(encoding="utf-8")
     assert demo.count('<svg class="chart"') == 1
-    assert "Jakarta (capital)" in demo  # label diterjemahkan lewat [labels]
+    assert "Jakarta (capital)" in demo  # label translated through [labels]
     assert 'href="https://github.com/example/demo/blob/main/analysis/01_omzet_per_kota.sql"' in demo
     pharmacy = (out / "pharmacy" / "index.html").read_text(encoding="utf-8")
     for n in range(1, 11):
@@ -132,7 +132,7 @@ def test_findings_get_charts_and_sql_links(site_root):
 def test_chart_without_a_finding_on_the_page_fails(site_root):
     page = site_root / "cases" / "demo" / "page.md"
     page.write_text(page.read_text(encoding="utf-8").replace("{{ finding('01') }}", ""), encoding="utf-8")
-    with pytest.raises(BuildError, match="tanpa finding"):
+    with pytest.raises(BuildError, match="without finding"):
         build(site_root)
 
 
@@ -151,4 +151,4 @@ def test_og_image_only_when_it_exists(site_root):
     demo = (out / "demo" / "index.html").read_text(encoding="utf-8")
     assert '<meta property="og:image" content="https://warehouse.vvizh.com/assets/og/pharmacy.png">' in pharmacy
     assert (out / "assets" / "og" / "pharmacy.png").is_file()
-    assert "og:image" not in demo  # kasus contoh belum punya gambar
+    assert "og:image" not in demo  # the sample case has no image yet

@@ -1,1 +1,1 @@
-"""Generator situs statis warehouse.vvizh.com."""
+"""Static site generator for warehouse.vvizh.com."""

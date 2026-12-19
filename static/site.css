@@ -1,4 +1,4 @@
-/* Token desain vvizh.com (ADR 0003, spesifikasi §8). */
+/* vvizh.com design tokens (ADR 0003, spec §8). */
 :root {
   --bg: #060d0a;
   --surface: #0c1712;
@@ -107,7 +107,7 @@ tbody th { font-weight: 400; white-space: nowrap; }
   th, td { padding: 0.5rem 0.75rem; }
 }
 
-/* Temuan: grafik SVG dan hasil query */
+/* Findings: SVG charts and query results */
 .prose > .chart-figure, .prose > .finding-data { max-width: none; }
 .chart-figure { margin: 1.75rem 0 0.75rem; }
 .chart-figure svg.chart { display: block; width: 100%; height: auto; max-width: 720px; overflow: visible; }

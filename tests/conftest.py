@@ -13,7 +13,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 @pytest.fixture
 def site_root(tmp_path: Path) -> Path:
-    """Salinan repo situs (templat, statis, kasus Pharmacy) ditambah kasus contoh `demo`."""
+    """A copy of the site repo (templates, static, Pharmacy case) plus the sample case `demo`."""
     for name in ("templates", "static", "cases"):
         shutil.copytree(ROOT / name, tmp_path / name)
     shutil.copytree(FIXTURES / "demo", tmp_path / "cases" / "demo")

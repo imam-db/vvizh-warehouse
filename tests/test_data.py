@@ -13,7 +13,7 @@ def test_every_synced_case_matches_the_contract():
         case = load_case(data_dir)
         assert case.slug == data_dir.parent.name
         assert set(case.results) == set(case.meta["analyses"])
-        assert case.source.get("commit"), f"{data_dir}/SOURCE tidak mencatat commit"
+        assert case.source.get("commit"), f"{data_dir}/SOURCE does not record a commit"
 
 
 def test_value_finds_exactly_one_cell(demo_data):
@@ -27,12 +27,12 @@ def test_value_finds_exactly_one_cell(demo_data):
 @pytest.mark.parametrize(
     ("kwargs", "message"),
     [
-        ({"table": 1, "col": "omzet"}, "3 baris"),
-        ({"table": 1, "col": "omzet", "where": {"kota": "Surabaya"}}, "0 baris"),
-        ({"table": 1, "col": "omzet", "where": {"aktif": True}}, "2 baris"),
-        ({"table": 1, "col": "laba", "where": {"kota": "Jakarta"}}, "kolom 'laba' tidak ada"),
-        ({"table": 1, "col": "omzet", "where": {"provinsi": "Jabar"}}, "kolom 'provinsi' tidak ada"),
-        ({"table": 2, "col": "omzet"}, "hanya ada 1 tabel"),
+        ({"table": 1, "col": "omzet"}, "3 rows"),
+        ({"table": 1, "col": "omzet", "where": {"kota": "Surabaya"}}, "0 rows"),
+        ({"table": 1, "col": "omzet", "where": {"aktif": True}}, "2 rows"),
+        ({"table": 1, "col": "laba", "where": {"kota": "Jakarta"}}, "column 'laba' does not exist"),
+        ({"table": 1, "col": "omzet", "where": {"provinsi": "Jabar"}}, "column 'provinsi' does not exist"),
+        ({"table": 2, "col": "omzet"}, "table 2 does not exist"),
         ({"table": 1, "col": "omzet", "where": {"kota": "Medan"}}, "null"),
     ],
 )
@@ -40,7 +40,7 @@ def test_value_rejects_broken_references(demo_data, kwargs, message):
     case = load_case(demo_data)
     with pytest.raises(BuildError, match=message):
         case.value("01", **kwargs)
-    with pytest.raises(BuildError, match="analisis tidak ada"):
+    with pytest.raises(BuildError, match="analysis does not exist"):
         case.value("99", table=1, col="omzet")
 
 
@@ -53,14 +53,18 @@ def edit(path: Path, change) -> None:
 @pytest.mark.parametrize(
     ("file", "change", "message"),
     [
-        ("case.json", lambda o: o.pop("tables"), "tidak sesuai kontrak"),
-        ("case.json", lambda o: o.update(schema_version="2.0"), "tidak didukung"),
+        ("case.json", lambda o: o.pop("tables"), "does not match the contract"),
+        ("case.json", lambda o: o.update(schema_version="2.0"), "is not supported"),
         ("case.json", lambda o: o["tables"][0].pop("grain"), "grain"),
         ("case.json", lambda o: o.update(assets=["missing.svg"]), "missing.svg"),
-        ("case.json", lambda o: o.update(analyses=["01", "02"]), "02.json tidak ada"),
-        ("results/01.json", lambda o: o.update(id="02"), "tidak sama dengan nama file"),
-        ("results/01.json", lambda o: o["tables"][0]["rows"].append(["x"]), "tidak punya 3 kolom"),
-        ("results/01.json", lambda o: o["tables"][0]["rows"].append([{"a": 1}, 1, True]), "tidak sesuai kontrak"),
+        ("case.json", lambda o: o.update(analyses=["01", "02"]), "02.json does not exist"),
+        ("results/01.json", lambda o: o.update(id="02"), "does not match the file name"),
+        ("results/01.json", lambda o: o["tables"][0]["rows"].append(["x"]), "does not have 3 columns"),
+        (
+            "results/01.json",
+            lambda o: o["tables"][0]["rows"].append([{"a": 1}, 1, True]),
+            "does not match the contract",
+        ),
     ],
 )
 def test_broken_data_is_rejected_with_a_clear_message(demo_data, file, change, message):
@@ -71,5 +75,5 @@ def test_broken_data_is_rejected_with_a_clear_message(demo_data, file, change, m
 
 def test_invalid_json_is_reported(demo_data):
     (demo_data / "case.json").write_text("{not json", encoding="utf-8")
-    with pytest.raises(BuildError, match="bukan JSON yang valid"):
+    with pytest.raises(BuildError, match="is not valid JSON"):
         load_case(demo_data)

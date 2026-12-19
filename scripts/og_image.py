@@ -1,8 +1,8 @@
-"""Buat gambar pratinjau tautan (og:image, 1200×630 PNG) untuk beranda dan setiap kasus.
+"""Make the link preview images (og:image, 1200×630 PNG) for the home page and each case.
 
-Gambar dirender dari templates/og.html dengan Chrome atau Edge headless, lalu disimpan di static/og/<nama>.png dan
-di-commit. Tidak dijalankan di CI (butuh browser dan koneksi ke Google Fonts); jalankan ulang bila judul, ringkasan,
-atau statistik pembuka sebuah kasus berubah, lalu `scripts/build.py`.
+The images are rendered from templates/og.html with headless Chrome or Edge, saved to static/og/<name>.png and
+committed. Not run in CI (it needs a browser and a connection to Google Fonts); run it again when the title, summary
+or headline stats of a case change, then run `scripts/build.py`.
 
     uv run python scripts/og_image.py [--browser PATH]
 """
@@ -37,7 +37,7 @@ def find_browser(given: str | None) -> str:
         found = shutil.which(candidate) or (candidate if Path(candidate).is_file() else None)
         if found:
             return found
-    raise SystemExit("Chrome atau Edge tidak ditemukan; beri jalurnya dengan --browser")
+    raise SystemExit("Chrome or Edge not found; give its path with --browser")
 
 
 def main() -> None:
