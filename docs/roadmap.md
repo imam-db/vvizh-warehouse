@@ -9,7 +9,7 @@ Rincian teknis: [specs/warehouse-site.md](specs/warehouse-site.md) (§10 langkah
 | 2 | Kerangka generator: validasi data, `value()`, format angka, beranda, halaman kasus tanpa grafik, sinkronisasi | vvizh-warehouse | Selesai |
 | 3 | Grafik SVG dan 10 temuan Pharmacy (teks Inggris, ditinjau pemilik) | vvizh-warehouse | Selesai |
 | 4 | CI, `wrangler.jsonc`, repo publik, deploy, custom domain `warehouse.vvizh.com` | vvizh-warehouse | Selesai: live di [warehouse.vvizh.com](https://warehouse.vvizh.com/) |
-| 5 | Kartu Pharmacy di vvizh.com menjadi situs live ke `/pharmacy/` | vvizh | Belum |
+| 5 | Kartu Pharmacy di vvizh.com menjadi situs live ke `/pharmacy/` | vvizh | Selesai ([imam-db/vvizh#30](https://github.com/imam-db/vvizh/pull/30)) |
 
 ## Pengembangan lanjutan (belum dijadwalkan)
 

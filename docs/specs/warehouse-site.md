@@ -271,9 +271,9 @@ Catatan: di repo `pharmacy-warehouse`, push dan pull request tidak memicu GitHub
 - [x] Setiap angka di halaman Pharmacy berasal dari `cases/pharmacy/data/`, dan build gagal bila rujukan apa pun rusak.
 - [x] Semua 10 temuan tampil dengan grafik, tabel data, dan tautan ke SQL-nya pada commit sumber.
 - [x] Halaman terbaca utuh tanpa JavaScript dan rapi di lebar 360 px dan desktop.
-- [ ] Dua kali build dari sumber yang sama menghasilkan `site/` yang identik, dan CI memastikan `site/` yang di-commit sesuai sumbernya.
+- [x] Dua kali build dari sumber yang sama menghasilkan `site/` yang identik, dan CI memastikan `site/` yang di-commit sesuai sumbernya.
 - [x] Menambahkan kasus kedua hanya butuh `cases/<slug>/` baru, tanpa mengubah generator (dibuktikan dengan kasus contoh kecil di tes).
-- [ ] Kartu Pharmacy Warehouse di vvizh.com menautkan ke `/pharmacy/` sebagai situs live.
+- [x] Kartu Pharmacy Warehouse di vvizh.com menautkan ke `/pharmacy/` sebagai situs live.
 
 ## 12. Pertanyaan terbuka
 

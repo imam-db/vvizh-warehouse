@@ -2,6 +2,7 @@
 
 | Tanggal | PR | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-19 | – | Fase 5: kartu Pharmacy Warehouse di vvizh.com menautkan ke `/pharmacy/`; semua kriteria selesai terpenuhi | [spesifikasi §11](docs/specs/warehouse-site.md) |
 | 2026-12-19 | – | Situs live di warehouse.vvizh.com (Cloudflare Workers Builds) | [spesifikasi §4.1](docs/specs/warehouse-site.md) |
 | 2026-12-18 | – | Repo publik di GitHub, CI pertama hijau | [roadmap](docs/roadmap.md) |
 | 2026-12-18 | – | Fase 4 (bagian lokal): CI, `wrangler.jsonc`, og:image, sitemap, robots, header | [spesifikasi §4.1](docs/specs/warehouse-site.md) |
@@ -11,6 +12,13 @@
 | 2026-12-18 | – | Fase 0: fondasi dokumen, spesifikasi situs, ADR 0001–0003 | [spesifikasi](docs/specs/warehouse-site.md), [ADR 0001](docs/adr/0001-satu-situs-wadah-banyak-kasus.md), [0002](docs/adr/0002-kontrak-data-ekspor-kasus.md), [0003](docs/adr/0003-situs-statis-dari-generator-python.md) |
 
 
+
+## 2026-12-19 — Fase 5: kartu di vvizh.com
+
+### Diubah
+
+- Kartu Pharmacy Warehouse di vvizh.com sekarang berbadge "Live" dan menautkan ke `https://warehouse.vvizh.com/pharmacy/`, dengan screenshot temuan 2 dari situs ini ([imam-db/vvizh#30](https://github.com/imam-db/vvizh/pull/30)). Sebelumnya kartu itu menautkan ke repo GitHub.
+- Spesifikasi §11: kriteria terakhir dicentang. Semua fase di roadmap selesai.
 
 ## 2026-12-19 — Live di warehouse.vvizh.com
 
