@@ -2,6 +2,7 @@
 
 | Tanggal | PR | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-19 | – | Situs live di warehouse.vvizh.com (Cloudflare Workers Builds) | [spesifikasi §4.1](docs/specs/warehouse-site.md) |
 | 2026-12-18 | – | Repo publik di GitHub, CI pertama hijau | [roadmap](docs/roadmap.md) |
 | 2026-12-18 | – | Fase 4 (bagian lokal): CI, `wrangler.jsonc`, og:image, sitemap, robots, header | [spesifikasi §4.1](docs/specs/warehouse-site.md) |
 | 2026-12-18 | – | Fase 3: grafik SVG saat build dan 10 temuan Pharmacy berbahasa Inggris (menunggu tinjauan pemilik), 59 tes | [spesifikasi §6–§7](docs/specs/warehouse-site.md) |
@@ -10,6 +11,21 @@
 | 2026-12-18 | – | Fase 0: fondasi dokumen, spesifikasi situs, ADR 0001–0003 | [spesifikasi](docs/specs/warehouse-site.md), [ADR 0001](docs/adr/0001-satu-situs-wadah-banyak-kasus.md), [0002](docs/adr/0002-kontrak-data-ekspor-kasus.md), [0003](docs/adr/0003-situs-statis-dari-generator-python.md) |
 
 
+
+## 2026-12-19 — Live di warehouse.vvizh.com
+
+### Ditambah
+
+- Worker `vvizh-warehouse` di Cloudflare Workers Builds, di-deploy dari `main`, dengan custom domain `warehouse.vvizh.com`. Langkah di dashboard dikerjakan pemilik.
+- Hasil pengecekan:
+  - Beranda, `/pharmacy/`, aset, gambar pratinjau, `sitemap.xml` dan `robots.txt` mendapat 200.
+  - `/pharmacy` dialihkan ke `/pharmacy/`, dan halaman yang tidak ada mendapat 404 kustom.
+  - Header keamanan dan cache aset terpasang.
+  - Ketiga font termuat, 12 grafik tampil, dan halaman tidak meluber.
+
+### Belum beres
+
+- `http://` tidak dialihkan ke `https://`, sama seperti di vvizh.com. Bisa diaktifkan di Cloudflare: SSL/TLS → Edge Certificates → Always Use HTTPS. Pengaturan ini berlaku untuk seluruh zona `vvizh.com`.
 
 ## 2026-12-18 — Repo publik
 

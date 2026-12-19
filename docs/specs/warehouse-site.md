@@ -267,7 +267,7 @@ Catatan: di repo `pharmacy-warehouse`, push dan pull request tidak memicu GitHub
 
 ## 11. Kriteria selesai
 
-- [ ] `warehouse.vvizh.com/` dan `warehouse.vvizh.com/pharmacy/` live dengan HTTPS.
+- [x] `warehouse.vvizh.com/` dan `warehouse.vvizh.com/pharmacy/` live dengan HTTPS.
 - [x] Setiap angka di halaman Pharmacy berasal dari `cases/pharmacy/data/`, dan build gagal bila rujukan apa pun rusak.
 - [x] Semua 10 temuan tampil dengan grafik, tabel data, dan tautan ke SQL-nya pada commit sumber.
 - [x] Halaman terbaca utuh tanpa JavaScript dan rapi di lebar 360 px dan desktop.
