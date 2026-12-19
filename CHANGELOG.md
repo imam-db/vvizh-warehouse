@@ -2,6 +2,7 @@
 
 | Date | PR | Change | Spec / ADR |
 | --- | --- | --- | --- |
+| 2026-12-19 | – | Pharmacy data re-synced from `pharmacy-warehouse@e323dbe` (English table titles, stable order in analysis 10) | [spec §4](docs/specs/warehouse-site.md) |
 | 2026-12-19 | [#1](https://github.com/imam-db/vvizh-warehouse/pull/1) | Repo translated to English: code comments, messages, docs, ADRs, spec and changelog; ADR files renamed to English slugs | [ADR 0004](docs/adr/0004-english-only.md) |
 | 2026-12-19 | – | Phase 5: the Pharmacy Warehouse card on vvizh.com links to `/pharmacy/`; all done criteria met | [spec §11](docs/specs/warehouse-site.md) |
 | 2026-12-19 | – | Site live at warehouse.vvizh.com (Cloudflare Workers Builds) | [spec §4.1](docs/specs/warehouse-site.md) |
@@ -11,6 +12,13 @@
 | 2026-12-18 | – | Phase 2: site generator (contract validation, `value()`, number formatting, home page, Pharmacy page without findings), data sync, 43 tests | [spec §4–§9](docs/specs/warehouse-site.md), [ADR 0003](docs/adr/0003-static-site-from-python-generator.md) |
 | 2026-12-18 | – | Spec §5 aligned with the finished Pharmacy export: no `source_commit`, table meta from dbt, `analyses` list | [spec §5](docs/specs/warehouse-site.md#5-data-contract-version-1) |
 | 2026-12-18 | – | Phase 0: docs foundation, site spec, ADR 0001–0003 | [spec](docs/specs/warehouse-site.md), [ADR 0001](docs/adr/0001-one-site-many-cases.md), [0002](docs/adr/0002-case-export-data-contract.md), [0003](docs/adr/0003-static-site-from-python-generator.md) |
+
+## 2026-12-19 — Pharmacy data re-synced
+
+### Changed
+
+- `cases/pharmacy/data/` comes from `pharmacy-warehouse@e323dbe`, after that repo was translated to English ([imam-db/pharmacy-warehouse#3](https://github.com/imam-db/pharmacy-warehouse/pull/3)). Table titles in the results are English; every value is the same except the query timings in analysis 10, which change on every run.
+- On the Pharmacy page, "SQL on GitHub" links point at the new commit, the timing row of finding 10 shows the new run, and the two categories in the finding 10 chart are now always in the same order.
 
 ## 2026-12-19 — Repo translated to English
 
