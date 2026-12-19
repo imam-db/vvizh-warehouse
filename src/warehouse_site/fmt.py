@@ -1,4 +1,4 @@
-"""Format angka untuk tampilan, gaya Inggris (spesifikasi §6). Dipakai sebagai filter Jinja."""
+"""Number formatting for display, English style (spec §6). Used as Jinja filters."""
 
 from __future__ import annotations
 
@@ -7,12 +7,12 @@ import datetime as dt
 
 def _num(value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise TypeError(f"bukan angka: {value!r}")
+        raise TypeError(f"not a number: {value!r}")
     return value
 
 
 def _trim(text: str) -> str:
-    """Buang nol di belakang koma: 7.90 -> 7.9, 12.0 -> 12."""
+    """Strip trailing zeros after the decimal point: 7.90 -> 7.9, 12.0 -> 12."""
     return text.rstrip("0").rstrip(".") if "." in text else text
 
 
@@ -22,17 +22,17 @@ def int_(value: object) -> str:
 
 
 def num(value: object, digits: int = 1) -> str:
-    """Angka dengan pemisah ribuan dan paling banyak `digits` desimal: 1234.56 -> 1,234.6."""
+    """A number with thousands separators and at most `digits` decimals: 1234.56 -> 1,234.6."""
     return _trim(f"{_num(value):,.{digits}f}")
 
 
 def pct(value: object, digits: int = 1) -> str:
-    """Nilai yang sudah dalam persen: 25.8 -> 25.8%."""
+    """A value that is already a percentage: 25.8 -> 25.8%."""
     return f"{num(value, digits)}%"
 
 
 def idr(value: object, digits: int = 1) -> str:
-    """Rupiah ringkas: 7919080365 -> Rp 7.9 billion, 476918590 -> Rp 476.9 million, 950 -> Rp 950."""
+    """Compact rupiah: 7919080365 -> Rp 7.9 billion, 476918590 -> Rp 476.9 million, 950 -> Rp 950."""
     amount = _num(value)
     sign, amount = ("-" if amount < 0 else ""), abs(amount)
     for size, word in ((1e12, "trillion"), (1e9, "billion"), (1e6, "million"), (1e3, "thousand")):
@@ -53,9 +53,9 @@ def date(value: object) -> str:
 
 
 def ratio(numerator: object, denominator: object, digits: int = 0) -> str:
-    """Perbandingan dua nilai: ratio(25.8, 0.8) -> 32."""
+    """Ratio of two values: ratio(25.8, 0.8) -> 32."""
     if _num(denominator) == 0:
-        raise ZeroDivisionError("penyebut nol")
+        raise ZeroDivisionError("zero denominator")
     return num(_num(numerator) / _num(denominator), digits)
 
 

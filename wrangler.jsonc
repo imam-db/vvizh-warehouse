@@ -1,6 +1,6 @@
-// Konfigurasi Cloudflare Workers Builds (ADR 0003).
-// Situs statis: site/ sudah di-commit, jadi Workers Builds tidak menjalankan build; Worker hanya menyajikan file.
-// Header ada di site/_headers (ditulis scripts/build.py).
+// Cloudflare Workers Builds configuration (ADR 0003).
+// Static site: site/ is already committed, so Workers Builds runs no build; the Worker only serves files.
+// Headers are in site/_headers (written by scripts/build.py).
 {
   "name": "vvizh-warehouse",
   "compatibility_date": "2026-12-18",

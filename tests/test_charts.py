@@ -72,16 +72,16 @@ def test_chart_config_is_checked(tmp_path, demo_data):
     path = tmp_path / "charts.toml"
     base = 'finding = "01"\ntable = 1\ntitle = "T"\nlabel = "kota"\n'
     for extra, message in [
-        ('type = "pie"\nvalues = ["omzet"]\nformat = "idr"', "type 'pie' tidak dikenal"),
-        ('type = "bars"\nvalues = ["omzet"]\nformat = "euro"', "format 'euro' tidak dikenal"),
-        ('type = "paired_bars"\nvalues = ["omzet"]\nformat = "idr"', "butuh 2 kolom"),
-        ('type = "bars"\nvalues = ["omzet"]', "butuh 'format'"),
+        ('type = "pie"\nvalues = ["omzet"]\nformat = "idr"', "type 'pie' is not recognised"),
+        ('type = "bars"\nvalues = ["omzet"]\nformat = "euro"', "format 'euro' is not recognised"),
+        ('type = "paired_bars"\nvalues = ["omzet"]\nformat = "idr"', "needs 2 columns"),
+        ('type = "bars"\nvalues = ["omzet"]', "needs 'format'"),
     ]:
         path.write_text(f"[[charts]]\n{base}{extra}\n", encoding="utf-8")
         with pytest.raises(BuildError, match=message):
             load_config(path)
     path.write_text(f'[[charts]]\n{base}type = "bars"\nvalues = ["laba"]\nformat = "idr"\n', encoding="utf-8")
-    with pytest.raises(BuildError, match="kolom 'laba' tidak ada"):
+    with pytest.raises(BuildError, match="column 'laba' does not exist"):
         charts_for(case, load_config(path), "01")
 
 

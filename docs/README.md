@@ -1,14 +1,14 @@
-# Peta dokumen
+# Docs map
 
-| Dokumen | Isi |
+| Document | Contents |
 | --- | --- |
-| [../CHANGELOG.md](../CHANGELOG.md) | **Apa** yang berubah, per perubahan atau PR; yang terbaru di atas |
-| [adr/](adr/README.md) | **Kenapa** keputusan besar diambil |
-| [specs/warehouse-site.md](specs/warehouse-site.md) | Rincian teknis situs, ditulis sebelum implementasi |
-| [roadmap.md](roadmap.md) | Rencana per fase dan statusnya |
+| [../CHANGELOG.md](../CHANGELOG.md) | **What** changed, per change or PR; newest first |
+| [adr/](adr/README.md) | **Why** big decisions were made |
+| [specs/warehouse-site.md](specs/warehouse-site.md) | Technical details of the site, written before implementation |
+| [roadmap.md](roadmap.md) | Plan per phase and its status |
 
-## Alur kerja
+## Workflow
 
-1. Fitur menengah ke atas: tulis atau perbarui spesifikasi di `docs/specs/` dulu.
-2. Keputusan yang sulit diubah nanti: tulis ADR baru (jangan ubah ADR yang sudah diterima).
-3. Kerjakan di branch, perbarui `CHANGELOG.md` di commit yang sama, perbarui status di `roadmap.md`.
+1. Medium or larger features: write or update the spec in `docs/specs/` first.
+2. Decisions that are hard to undo later: write a new ADR (do not edit an accepted ADR).
+3. Work on a branch, update `CHANGELOG.md` in the same commit, update the status in `roadmap.md`.

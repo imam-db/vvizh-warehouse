@@ -1,5 +1,5 @@
-# CI: lint, tes, lalu pastikan site/ yang di-commit sama dengan hasil build dari sumbernya.
-# Deploy tidak di sini: Cloudflare Workers Builds men-deploy site/ dari main (ADR 0003, wrangler.jsonc).
+# CI: lint, tests, then check that the committed site/ matches the build output from its sources.
+# Deploy is not here: Cloudflare Workers Builds deploys site/ from main (ADR 0003, wrangler.jsonc).
 name: CI
 
 on:
@@ -27,7 +27,7 @@ jobs:
           python-version: "3.12"
           enable-cache: true
 
-      - name: Pasang dependensi
+      - name: Install dependencies
         run: uv sync --locked
 
       - name: Ruff
@@ -35,10 +35,10 @@ jobs:
           uv run ruff check .
           uv run ruff format --check .
 
-      - name: Tes
+      - name: Tests
         run: uv run pytest -q
 
-      - name: Build dan bandingkan dengan site/ yang di-commit
+      - name: Build and compare with the committed site/
         run: |
           uv run python scripts/build.py
           git status --porcelain site/

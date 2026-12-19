@@ -1,33 +1,33 @@
 # vvizh warehouse
 
-Situs `warehouse.vvizh.com`: satu tempat untuk kasus-kasus pemodelan data dan data warehouse milik vvizh. Setiap kasus punya repo publik sendiri; situs ini menyajikan kasusnya, star schema-nya, temuan bisnisnya, dan cara kebenarannya diuji, dari data yang diekspor repo kasus.
+The `warehouse.vvizh.com` site: one place for vvizh's data modelling and data warehouse cases. Each case has its own public repo; this site presents the case, its star schema, its business findings and how its correctness is tested, from the data the case repo exports.
 
-Kasus pertama: [Pharmacy Warehouse](https://github.com/imam-db/pharmacy-warehouse), di `/pharmacy/`.
+First case: [Pharmacy Warehouse](https://github.com/imam-db/pharmacy-warehouse), at `/pharmacy/`.
 
-**Live di [warehouse.vvizh.com](https://warehouse.vvizh.com/).** Deploy otomatis dari `main` lewat Cloudflare Workers Builds ([spesifikasi §4.1](docs/specs/warehouse-site.md)). Lihat [spesifikasi](docs/specs/warehouse-site.md) dan [roadmap](docs/roadmap.md).
+**Live at [warehouse.vvizh.com](https://warehouse.vvizh.com/).** Deployed automatically from `main` by Cloudflare Workers Builds ([spec §4.1](docs/specs/warehouse-site.md)). See the [spec](docs/specs/warehouse-site.md) and the [roadmap](docs/roadmap.md).
 
-## Menjalankan
+## Running it
 
-Butuh [uv](https://docs.astral.sh/uv/).
+Requires [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync
-uv run python scripts/sync_case.py pharmacy --from ../pharmacy-warehouse   # salin export/ repo kasus
+uv run python scripts/sync_case.py pharmacy --from ../pharmacy-warehouse   # copy the case repo's export/
 uv run python scripts/build.py                                             # cases/ -> site/
-uv run python -m http.server 5177 --directory site                         # lihat di http://localhost:5177
+uv run python -m http.server 5177 --directory site                         # view at http://localhost:5177
 uv run pytest && uv run ruff check .
 ```
 
-`site/` di-commit dan harus sama dengan hasil build dari sumbernya; tes `test_committed_site_matches_its_sources` memeriksanya.
+`site/` is committed and must match the build output from its sources; the test `test_committed_site_matches_its_sources` checks this.
 
-## Struktur
+## Layout
 
-| Folder | Isi |
+| Folder | Contents |
 | --- | --- |
-| `cases/<slug>/` | `page.md` (teks halaman berbahasa Inggris dengan rujukan nilai), `charts.toml` (grafik temuan) dan `data/` (salinan ekspor repo kasus, jangan diedit tangan) |
-| `src/warehouse_site/` | Generator: `data.py` (muat, validasi, `value()`), `fmt.py` (format angka), `render.py` (Jinja2 + markdown), `charts.py` (SVG), `findings.py` (grafik dari `charts.toml`) |
-| `templates/`, `static/` | Templat halaman dan CSS |
-| `schemas/` | Skema JSON kontrak data v1 |
+| `cases/<slug>/` | `page.md` (English page text with value references), `charts.toml` (finding charts) and `data/` (a copy of the case repo's export, do not edit by hand) |
+| `src/warehouse_site/` | The generator: `data.py` (load, validate, `value()`), `fmt.py` (number formatting), `render.py` (Jinja2 + markdown), `charts.py` (SVG), `findings.py` (charts from `charts.toml`) |
+| `templates/`, `static/` | Page templates and CSS |
+| `schemas/` | JSON schemas for data contract v1 |
 | `scripts/` | `build.py`, `sync_case.py` |
-| `site/` | Hasil build yang di-deploy |
-| `tests/` | pytest, termasuk kasus contoh `demo` di `tests/fixtures/` |
+| `site/` | The built output that gets deployed |
+| `tests/` | pytest, including the sample case `demo` in `tests/fixtures/` |

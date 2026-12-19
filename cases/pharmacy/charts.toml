@@ -1,5 +1,5 @@
-# Grafik temuan halaman Pharmacy. Bentuk berkas: lihat src/warehouse_site/findings.py.
-# Judul grafik adalah kalimat temuan (bahasa Inggris) dan muncul sebagai keterangan di bawahnya.
+# Finding charts for the Pharmacy page. File format: see src/warehouse_site/findings.py.
+# A chart title is a finding sentence and appears as the caption below the chart.
 
 [labels]
 "Vitamin & Suplemen" = "Vitamins & supplements"

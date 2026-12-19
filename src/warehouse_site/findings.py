@@ -1,20 +1,20 @@
-"""Grafik per temuan dari cases/<slug>/charts.toml (spesifikasi §7.2).
+"""Charts per finding from cases/<slug>/charts.toml (spec §7.2).
 
-Bentuk berkas:
+File format:
 
-    [labels]                      # terjemahan label data ke bahasa Inggris, berlaku untuk semua grafik kasus
+    [labels]                      # translations of data labels to English, applied to all charts of the case
     "Vitamin & Suplemen" = "Vitamins & supplements"
 
     [[charts]]
-    finding = "02"                # id analisis
-    table = 1                     # tabel ke-n di hasil analisis
+    finding = "02"                # analysis id
+    table = 1                     # table number n in the analysis result
     type = "bars"                 # bars | paired_bars | dumbbell | heatmap | lines
-    title = "..."                 # kalimat temuan, bahasa Inggris
-    label = "supplier"            # kolom label (bars, paired_bars, dumbbell, heatmap) atau sumbu x (lines)
+    title = "..."                 # the finding sentence
+    label = "supplier"            # label column (bars, paired_bars, dumbbell, heatmap) or x axis (lines)
     values = ["kerugian_per_pembelian_pct"]
-    format = "pct"                # lihat FORMATS
-    # opsional: series (nama seri), columns (judul kolom heatmap), highlight, sort ("desc"/"asc"), x_format,
-    #           scale = "independent" (paired_bars: tiap seri diskalakan sendiri; sebutkan di judul)
+    format = "pct"                # see FORMATS
+    # optional: series (series names), columns (heatmap column titles), highlight, sort ("desc"/"asc"), x_format,
+    #           scale = "independent" (paired_bars: each series is scaled on its own; say so in the title)
 """
 
 from __future__ import annotations
@@ -49,21 +49,21 @@ def load_config(path: Path) -> dict:
     try:
         config = tomllib.loads(path.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as exc:
-        raise BuildError(f"{path}: TOML tidak valid: {exc}") from exc
+        raise BuildError(f"{path}: invalid TOML: {exc}") from exc
     config.setdefault("labels", {})
     config.setdefault("charts", [])
     for n, chart in enumerate(config["charts"], start=1):
-        where = f"{path} grafik ke-{n}"
+        where = f"{path} chart {n}"
         for key in ("finding", "table", "type", "title", "label", "values", "format"):
             if key not in chart:
-                raise BuildError(f"{where}: butuh {key!r}")
+                raise BuildError(f"{where}: needs {key!r}")
         if chart["type"] not in TYPES:
-            raise BuildError(f"{where}: type {chart['type']!r} tidak dikenal ({', '.join(sorted(TYPES))})")
+            raise BuildError(f"{where}: type {chart['type']!r} is not recognised ({', '.join(sorted(TYPES))})")
         if chart["format"] not in FORMATS:
-            raise BuildError(f"{where}: format {chart['format']!r} tidak dikenal ({', '.join(FORMATS)})")
+            raise BuildError(f"{where}: format {chart['format']!r} is not recognised ({', '.join(FORMATS)})")
         expected = VALUE_COUNT.get(chart["type"])
         if expected and len(chart["values"]) != expected:
-            raise BuildError(f"{where}: {chart['type']} butuh {expected} kolom di values")
+            raise BuildError(f"{where}: {chart['type']} needs {expected} columns in values")
     return config
 
 
@@ -73,7 +73,7 @@ def _columns(case: Case, chart: dict) -> tuple[list[str], list[list]]:
     for name in [chart["label"], *chart["values"]]:
         if name not in names:
             raise BuildError(
-                f"charts.toml {chart['finding']}/{chart['table']}: kolom {name!r} tidak ada; kolom yang ada: "
+                f"charts.toml {chart['finding']}/{chart['table']}: column {name!r} does not exist; existing columns: "
                 + ", ".join(names)
             )
     return names, table["rows"]
@@ -137,7 +137,7 @@ def charts_for(case: Case, config: dict, finding: str) -> list[dict]:
 
 
 def sql_url(case: Case, finding: str) -> str:
-    """Tautan ke SQL temuan di GitHub, pada commit sumber data bila tercatat."""
+    """Link to the finding's SQL on GitHub, at the data source commit when recorded."""
     path = case.results[finding]["sql_path"]
     ref = case.source.get("commit", "main")
     kind = "tree" if path.endswith("/") else "blob"

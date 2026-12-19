@@ -1,19 +1,19 @@
 # Roadmap
 
-Rincian teknis: [specs/warehouse-site.md](specs/warehouse-site.md) (§10 langkah kerja, §11 kriteria selesai).
+Technical details: [specs/warehouse-site.md](specs/warehouse-site.md) (§10 work steps, §11 done criteria).
 
-| Fase | Isi | Repo | Status |
+| Phase | Scope | Repo | Status |
 | --- | --- | --- | --- |
-| 0 | Fondasi dokumen: ADR 0001–0003, spesifikasi, roadmap | vvizh-warehouse | Selesai |
-| 1 | Ekspor kontrak v1 (`export/` berisi `case.json`, `results/*.json`, aset) | pharmacy-warehouse | Selesai |
-| 2 | Kerangka generator: validasi data, `value()`, format angka, beranda, halaman kasus tanpa grafik, sinkronisasi | vvizh-warehouse | Selesai |
-| 3 | Grafik SVG dan 10 temuan Pharmacy (teks Inggris, ditinjau pemilik) | vvizh-warehouse | Selesai |
-| 4 | CI, `wrangler.jsonc`, repo publik, deploy, custom domain `warehouse.vvizh.com` | vvizh-warehouse | Selesai: live di [warehouse.vvizh.com](https://warehouse.vvizh.com/) |
-| 5 | Kartu Pharmacy di vvizh.com menjadi situs live ke `/pharmacy/` | vvizh | Selesai ([imam-db/vvizh#30](https://github.com/imam-db/vvizh/pull/30)) |
+| 0 | Docs foundation: ADR 0001–0003, spec, roadmap | vvizh-warehouse | Done |
+| 1 | Contract v1 export (`export/` with `case.json`, `results/*.json`, assets) | pharmacy-warehouse | Done |
+| 2 | Generator skeleton: data validation, `value()`, number formatting, home page, case page without charts, sync | vvizh-warehouse | Done |
+| 3 | SVG charts and the 10 Pharmacy findings (English text, reviewed by the owner) | vvizh-warehouse | Done |
+| 4 | CI, `wrangler.jsonc`, public repo, deploy, custom domain `warehouse.vvizh.com` | vvizh-warehouse | Done: live at [warehouse.vvizh.com](https://warehouse.vvizh.com/) |
+| 5 | Pharmacy card on vvizh.com becomes a live site linking to `/pharmacy/` | vvizh | Done ([imam-db/vvizh#30](https://github.com/imam-db/vvizh/pull/30)) |
 
-## Pengembangan lanjutan (belum dijadwalkan)
+## Later work (not scheduled)
 
-- Query star schema di browser (DuckDB-WASM atas subset Parquet kecil)
-- dbt docs di `/<slug>/docs/`
-- Kasus kedua
-- Versi bahasa Indonesia
+- Star schema queries in the browser (DuckDB-WASM over a small Parquet subset)
+- dbt docs at `/<slug>/docs/`
+- A second case
+- An Indonesian version
