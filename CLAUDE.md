@@ -6,6 +6,7 @@ The static site `warehouse.vvizh.com`, a home for data modelling cases (ADR 0001
 
 - `uv run python scripts/sync_case.py <slug> --from ../<case-repo>` — copy the case repo's `export/` into `cases/<slug>/data/` (the case repo must be clean)
 - `uv run python scripts/sync_agent.py <slug> --from ../<agent-repo>` — copy the agent repo's `export/agent.json` into `cases/<slug>/agent/data/` for the companion page `/<slug>/agent/` (ADR 0005, `docs/specs/agent-page.md`)
+- `uv run python scripts/demo_stub.py [--closed]` — a stand-in for the agent's front door on 127.0.0.1:8792, for working on the live demo form (`static/agent-demo.js`, ADR 0006) without a model; the form appears only when `cases/<slug>/agent/page.md` has a `[demo]` table
 - `uv run python scripts/build.py` — build `site/`; run it before every commit that changes `cases/`, `templates/`, `static/` or `src/`
 - `uv run pytest` and `uv run ruff check .` / `uv run ruff format .`
 - Preview: `uv run python -m http.server 5177 --directory site`; production-like: `npx wrangler dev`

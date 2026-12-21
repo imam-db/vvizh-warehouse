@@ -158,3 +158,23 @@ td.num, th.num { white-space: nowrap; }
 .variants td:last-child:not(.num) { white-space: normal; min-width: 16rem; }
 .variant-id { white-space: nowrap; }
 .prose > pre { max-width: min(100%, 56rem); width: fit-content; }
+
+/* Live demo on the agent page (ADR 0006) */
+.demo-form label { display: block; margin-top: 0; }
+.demo-form textarea { display: block; width: 100%; max-width: var(--measure); box-sizing: border-box; padding: 0.75rem 1rem; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--muted); border-radius: 6px; resize: vertical; }
+.demo-form textarea:focus-visible, .demo-examples button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.demo-form textarea:disabled { opacity: 0.6; }
+.demo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: 0.75rem 0; }
+.demo-form button.button { cursor: pointer; font: inherit; font-weight: 500; }
+.demo-form button:disabled, .demo-examples button:disabled { opacity: 0.5; cursor: not-allowed; }
+.demo-challenge:not(:empty) { margin: 0.5rem 0; }
+.demo-examples { list-style: none; padding: 0; margin: 0.25rem 0 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; }
+.demo-examples button { text-align: left; font: inherit; font-size: 0.92rem; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 0.45rem 0.75rem; cursor: pointer; }
+.demo-examples button:hover:not(:disabled) { border-color: var(--accent); }
+.demo-status { min-height: 1.5rem; margin: 1rem 0 0; font-weight: 500; }
+.demo-status:empty { min-height: 0; margin: 0; }
+.demo-output { border-top: 1px solid var(--line); margin-top: 1rem; }
+.demo-answer-text { white-space: pre-wrap; }
+.demo-unchecked { border-left: 3px solid var(--accent); padding-left: 0.75rem; margin-top: 1.25rem; }
+.prose .demo .demo-examples { padding-left: 0; }
+.prose .demo .answer-label { color: var(--muted); font-weight: 500; }

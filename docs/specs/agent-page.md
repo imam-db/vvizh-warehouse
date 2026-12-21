@@ -198,7 +198,7 @@ The tokens and rules of [the site spec §8](warehouse-site.md#8-design) apply. S
 - **Outcome badges** use text and shape, not colour alone: "Correct", "Wrong", "No answer". The accent colour marks only "Correct"; "Wrong" and "No answer" are outlined.
 - **SQL and results** are in DM Mono. Long SQL wraps; result tables scroll horizontally inside their block.
 - **Recorded runs are closed by default.** Nine open runs would bury the rest of the page. The first run is open.
-- **No JavaScript.** `<details>` does the folding.
+- **No JavaScript** for anything on the page as specified here; `<details>` does the folding. The live demo form, added later, is the one exception ([ADR 0006](../adr/0006-a-script-and-a-service-call-on-the-agent-page.md)).
 - **The accuracy chart** starts its axis at zero. The variants are ordered as in the data (F, A, G, B, D), which is also the order of the result.
 - Width, contrast and 360 px behaviour as on the case page.
 

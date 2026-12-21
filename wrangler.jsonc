@@ -4,6 +4,8 @@
 {
   "name": "vvizh-warehouse",
   "compatibility_date": "2026-12-18",
+  // Workers Builds runs `npx wrangler preview` for branches other than main; it needs this block, which may be empty.
+  "previews": {},
   "assets": {
     "directory": "./site",
     "not_found_handling": "404-page",
