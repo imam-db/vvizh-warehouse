@@ -16,16 +16,11 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 SQL = (
-    "select b.branch_code, sum(f.net_amount) as net_sales
-"
-    "from marts.fct_sales_line f
-"
-    "join marts.dim_branch b using (branch_key)
-"
-    "where not f.is_voided
-"
-    "group by 1
-"
+    "select b.branch_code, sum(f.net_amount) as net_sales\n"
+    "from marts.fct_sales_line f\n"
+    "join marts.dim_branch b using (branch_key)\n"
+    "where not f.is_voided\n"
+    "group by 1\n"
     "order by 2 desc"
 )
 EVENTS = [
