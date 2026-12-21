@@ -11,6 +11,20 @@ Technical details: [specs/warehouse-site.md](specs/warehouse-site.md) (§10 work
 | 4 | CI, `wrangler.jsonc`, public repo, deploy, custom domain `warehouse.vvizh.com` | vvizh-warehouse | Done: live at [warehouse.vvizh.com](https://warehouse.vvizh.com/) |
 | 5 | Pharmacy card on vvizh.com becomes a live site linking to `/pharmacy/` | vvizh | Done ([imam-db/vvizh#30](https://github.com/imam-db/vvizh/pull/30)) |
 
+## Agent page
+
+Technical details: [specs/agent-page.md](specs/agent-page.md). Depends on [ADR 0005](adr/0005-companion-pages-under-a-case.md) being accepted.
+
+| Step | Scope | Repo | Status |
+| --- | --- | --- | --- |
+| 0 | Spec and ADR 0005 | vvizh-warehouse | Draft, awaiting the owner's review |
+| 1 | Align the version key of `export/agent.json` | pharmacy-sql-agent | Not started |
+| 2 | Schema, loader, references, sync, tests | vvizh-warehouse | Not started |
+| 3 | Templates, chart, page text; links from `/pharmacy/` and the home card | vvizh-warehouse | Not started |
+| 4 | Link preview image, sitemap, review at 360 px and desktop, text review | vvizh-warehouse | Not started |
+| 5 | Merge and deploy | vvizh-warehouse | Not started |
+| 6 | Portfolio card on vvizh.com | vvizh | Not started |
+
 ## Later work (not scheduled)
 
 - Star schema queries in the browser (DuckDB-WASM over a small Parquet subset)

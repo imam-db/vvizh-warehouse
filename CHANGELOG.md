@@ -2,6 +2,7 @@
 
 | Date | PR | Change | Spec / ADR |
 | --- | --- | --- | --- |
+| 2026-12-21 | – | Spec for the agent page `/pharmacy/agent/` and ADR 0005 (proposed): companion pages under a case | [spec](docs/specs/agent-page.md), [ADR 0005](docs/adr/0005-companion-pages-under-a-case.md) |
 | 2026-12-19 | – | Pharmacy data re-synced from `pharmacy-warehouse@e323dbe` (English table titles, stable order in analysis 10) | [spec §4](docs/specs/warehouse-site.md) |
 | 2026-12-19 | [#1](https://github.com/imam-db/vvizh-warehouse/pull/1) | Repo translated to English: code comments, messages, docs, ADRs, spec and changelog; ADR files renamed to English slugs | [ADR 0004](docs/adr/0004-english-only.md) |
 | 2026-12-19 | – | Phase 5: the Pharmacy Warehouse card on vvizh.com links to `/pharmacy/`; all done criteria met | [spec §11](docs/specs/warehouse-site.md) |
@@ -12,6 +13,16 @@
 | 2026-12-18 | – | Phase 2: site generator (contract validation, `value()`, number formatting, home page, Pharmacy page without findings), data sync, 43 tests | [spec §4–§9](docs/specs/warehouse-site.md), [ADR 0003](docs/adr/0003-static-site-from-python-generator.md) |
 | 2026-12-18 | – | Spec §5 aligned with the finished Pharmacy export: no `source_commit`, table meta from dbt, `analyses` list | [spec §5](docs/specs/warehouse-site.md#5-data-contract-version-1) |
 | 2026-12-18 | – | Phase 0: docs foundation, site spec, ADR 0001–0003 | [spec](docs/specs/warehouse-site.md), [ADR 0001](docs/adr/0001-one-site-many-cases.md), [0002](docs/adr/0002-case-export-data-contract.md), [0003](docs/adr/0003-static-site-from-python-generator.md) |
+
+## 2026-12-21 — Spec for the agent page
+
+### Added
+
+- `docs/specs/agent-page.md` (draft): a page at `/pharmacy/agent/` that presents the evaluation of [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent) from a vendored `export/agent.json`. Covers the data contract, the references that keep numbers out of the prose, the sections, design, tests, work steps and done criteria.
+- `docs/adr/0005-companion-pages-under-a-case.md` (proposed): a case may have companion pages at `/<slug>/<name>/`, each with its own source repo and vendored data.
+- Roadmap: the agent page steps. Docs map and ADR list updated.
+
+No code and no page changed; `site/` is untouched.
 
 ## 2026-12-19 — Pharmacy data re-synced
 

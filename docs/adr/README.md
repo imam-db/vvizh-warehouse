@@ -8,3 +8,4 @@ Records of **why** big decisions were made. An accepted ADR is not edited; when 
 | [0002](0002-case-export-data-contract.md) | Data contract: case repos export versioned JSON, the site vendors a copy | Accepted | 2026-12-18 |
 | [0003](0003-static-site-from-python-generator.md) | Static site from a Python generator, output committed, hosted on Cloudflare Workers | Accepted; language of repo docs superseded by 0004 | 2026-12-18 |
 | [0004](0004-english-only.md) | Code, docs and commit messages in English | Accepted | 2026-12-19 |
+| [0005](0005-companion-pages-under-a-case.md) | A case may have companion pages under its URL | Proposed | 2026-12-21 |
