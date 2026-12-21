@@ -1118,7 +1118,7 @@
 <li><strong>CI</strong> runs all of this, plus SQL linting and a 60-day simulation, and publishes the <a href="https://imam-db.github.io/pharmacy-warehouse/">dbt docs</a>.</li>
 </ul>
 <h2 id="agent">An agent that queries it</h2>
-<p>The same star schema is also queried by a language model. Given only table and column names, an agent answers 79% of a set of hard questions correctly; given this warehouse's dbt documentation and a page of rules, 100%. <a href="/pharmacy/agent/">The evaluation</a> shows every variant, the failures and the recorded runs, step by step.</p>
+<p>The same star schema is also queried by a language model. Given only table and column names, an agent answers 79% of a set of hard questions correctly; given this warehouse's dbt documentation and a short list of rules, 100%. <a href="/pharmacy/agent/">The evaluation</a> shows every variant, the failures and the recorded runs, step by step.</p>
 <h2 id="run">Run it yourself</h2>
 <p>You need <a href="https://docs.astral.sh/uv/">uv</a> and Postgres 16 or newer, for example through Docker.</p>
 <pre><code class="language-bash">git clone https://github.com/imam-db/pharmacy-warehouse.git

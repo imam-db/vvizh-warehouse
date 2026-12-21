@@ -63,7 +63,7 @@ The same questions were put to {{ agent.variants | length }} variants of the age
 
 {{ variants() }}
 
-The documentation is what the warehouse repo already has: the dbt descriptions of every table and column. The domain notes are one page of rules written for the agent, such as what "today" means in data that ends on a fixed day.
+The documentation is what the warehouse repo already has: the dbt descriptions of every table and column. The domain notes are a short list of rules written for the agent, such as what "today" means in data that ends on a fixed day.
 
 ### Documentation and notes close the gap on hard questions {#results-hard}
 
@@ -101,7 +101,7 @@ A model that is told nothing has to find the versioning, the void flag and the g
 
 ### The right number in the wrong shape {#fail-shape}
 
-In the first development runs the agent often found the right figure and then handed in a query that returned something else: a breakdown where one number was asked for, or a rounded value. The scorer was left alone and the instructions for the final SQL were tightened.
+In the first development runs the agent sometimes found the right figure and then handed in a query that returned something else: a breakdown where one number was asked for, or a rounded value. The scorer was left alone and the instructions for the final SQL were tightened.
 
 ## Recorded runs {#runs}
 

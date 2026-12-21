@@ -18,11 +18,11 @@ Technical details: [specs/agent-page.md](specs/agent-page.md). Decision: [ADR 00
 | Step | Scope | Repo | Status |
 | --- | --- | --- | --- |
 | 0 | Spec and ADR 0005 | vvizh-warehouse | Done |
-| 1 | Align the version key of `export/agent.json` | pharmacy-sql-agent | Done locally (`06048bf`), not pushed |
-| 2 | Schema, loader, references, sync, tests | vvizh-warehouse | Done on branch `feat/agent-page` |
-| 3 | Templates, chart, page text; links from `/pharmacy/` and the home card | vvizh-warehouse | Done on the branch; text awaits the owner's review |
-| 4 | Link preview image, sitemap, review at 360 px and desktop, text review | vvizh-warehouse | Done on the branch, except the text review |
-| 5 | Merge and deploy | vvizh-warehouse | Not started. Needs the agent repo pushed first, or the source links lead to a 404 |
+| 1 | Align the version key of `export/agent.json` | pharmacy-sql-agent | Done |
+| 2 | Schema, loader, references, sync, tests | vvizh-warehouse | Done |
+| 3 | Templates, chart, page text; links from `/pharmacy/` and the home card | vvizh-warehouse | Done |
+| 4 | Link preview image, sitemap, review at 360 px and desktop, text review | vvizh-warehouse | Done |
+| 5 | Merge and deploy | vvizh-warehouse | Done, 2026-12-21 |
 | 6 | Portfolio card on vvizh.com | vvizh | Not started |
 
 ## Later work (not scheduled)

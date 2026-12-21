@@ -1,6 +1,6 @@
 # Spec: the agent page, `/pharmacy/agent/`
 
-Status: **Built, not yet published** · Created: 2026-12-21 · Related ADRs: [0002](../adr/0002-case-export-data-contract.md), [0003](../adr/0003-static-site-from-python-generator.md), [0005](../adr/0005-companion-pages-under-a-case.md) · Site spec: [warehouse-site.md](warehouse-site.md)
+Status: **Published** · Created: 2026-12-21 · Related ADRs: [0002](../adr/0002-case-export-data-contract.md), [0003](../adr/0003-static-site-from-python-generator.md), [0005](../adr/0005-companion-pages-under-a-case.md) · Site spec: [warehouse-site.md](warehouse-site.md)
 
 ## 1. Goal
 
@@ -241,7 +241,7 @@ Out of scope: a live demo (it needs a key on a server, costs money per visitor a
 Open:
 
 - ~~The version key~~ (§5): renamed to `schema_version` in the agent repo.
-- **The page text** is drafted from the agent repo's README and awaits the owner's review before it is published, as the findings on `/pharmacy/` did.
+- ~~The page text~~: reviewed by the owner on 2026-12-21, with two wordings corrected before publishing.
 - **A second model.** If variant C (a smaller model) is run later, the page needs a second chart or a model switch in the table. Not designed here; the contract already carries `models` as a list.
 - ~~The loop diagram~~: drawn by the generator at build time (`agent.loop_diagram()`).
 - **The fourth failure** (§7, section 6), the shape of the answer, has no recorded run to link to: the export has none that shows it.

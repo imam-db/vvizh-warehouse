@@ -2,6 +2,7 @@
 
 | Date | PR | Change | Spec / ADR |
 | --- | --- | --- | --- |
+| 2026-12-21 | – | Agent page published after the owner's text review; two wordings corrected | [spec](docs/specs/agent-page.md) |
 | 2026-12-21 | – | Agent page `/pharmacy/agent/` built from `pharmacy-sql-agent@06048bf`; ADR 0005 accepted; 81 tests | [spec](docs/specs/agent-page.md), [ADR 0005](docs/adr/0005-companion-pages-under-a-case.md) |
 | 2026-12-21 | – | Spec for the agent page `/pharmacy/agent/` and ADR 0005 (proposed): companion pages under a case | [spec](docs/specs/agent-page.md), [ADR 0005](docs/adr/0005-companion-pages-under-a-case.md) |
 | 2026-12-19 | – | Pharmacy data re-synced from `pharmacy-warehouse@e323dbe` (English table titles, stable order in analysis 10) | [spec §4](docs/specs/warehouse-site.md) |
@@ -14,6 +15,13 @@
 | 2026-12-18 | – | Phase 2: site generator (contract validation, `value()`, number formatting, home page, Pharmacy page without findings), data sync, 43 tests | [spec §4–§9](docs/specs/warehouse-site.md), [ADR 0003](docs/adr/0003-static-site-from-python-generator.md) |
 | 2026-12-18 | – | Spec §5 aligned with the finished Pharmacy export: no `source_commit`, table meta from dbt, `analyses` list | [spec §5](docs/specs/warehouse-site.md#5-data-contract-version-1) |
 | 2026-12-18 | – | Phase 0: docs foundation, site spec, ADR 0001–0003 | [spec](docs/specs/warehouse-site.md), [ADR 0001](docs/adr/0001-one-site-many-cases.md), [0002](docs/adr/0002-case-export-data-contract.md), [0003](docs/adr/0003-static-site-from-python-generator.md) |
+
+## 2026-12-21 — Agent page published
+
+### Changed
+
+- Page text, after the owner's review: the domain notes are "a short list of rules" (they are about 340 words, not a page), and the agent "sometimes", not "often", handed in the right figure in the wrong shape. The same wording on `/pharmacy/`.
+- `feat/agent-page` merged to `main`, which deploys `/pharmacy/agent/`. The agent repo's source commit is on GitHub.
 
 ## 2026-12-21 — Agent page
 

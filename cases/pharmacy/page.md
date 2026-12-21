@@ -158,7 +158,7 @@ Most of the speed difference comes from the engines (columnar DuckDB against row
 
 ## An agent that queries it {#agent}
 
-The same star schema is also queried by a language model. Given only table and column names, an agent answers {{ agent_result("F").accuracy_pct | pct(0) }} of a set of hard questions correctly; given this warehouse's dbt documentation and a page of rules, {{ agent_result("D").accuracy_pct | pct(0) }}. [The evaluation](/pharmacy/agent/) shows every variant, the failures and the recorded runs, step by step.
+The same star schema is also queried by a language model. Given only table and column names, an agent answers {{ agent_result("F").accuracy_pct | pct(0) }} of a set of hard questions correctly; given this warehouse's dbt documentation and a short list of rules, {{ agent_result("D").accuracy_pct | pct(0) }}. [The evaluation](/pharmacy/agent/) shows every variant, the failures and the recorded runs, step by step.
 
 ## Run it yourself {#run}
 

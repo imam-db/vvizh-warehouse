@@ -151,7 +151,7 @@
 </table>
 </div>
 
-<p>The documentation is what the warehouse repo already has: the dbt descriptions of every table and column. The domain notes are one page of rules written for the agent, such as what &quot;today&quot; means in data that ends on a fixed day.</p>
+<p>The documentation is what the warehouse repo already has: the dbt descriptions of every table and column. The domain notes are a short list of rules written for the agent, such as what &quot;today&quot; means in data that ends on a fixed day.</p>
 <h3 id="results-hard">Documentation and notes close the gap on hard questions</h3>
 <figure class="chart-figure">
 <div class="chart-scroll"><svg class="chart" viewBox="0 0 720 134" width="720" height="134" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
@@ -217,7 +217,7 @@
 <h3 id="fail-steps">Without documentation, the steps run out</h3>
 <p>A model that is told nothing has to find the versioning, the void flag and the grain by querying. That costs tool calls, and the limit is 8. The variant without documentation or notes is the only one that hit the limit on the hard held-out questions. <a href="#run-no-documentation">See the run</a>.</p>
 <h3 id="fail-shape">The right number in the wrong shape</h3>
-<p>In the first development runs the agent often found the right figure and then handed in a query that returned something else: a breakdown where one number was asked for, or a rounded value. The scorer was left alone and the instructions for the final SQL were tightened.</p>
+<p>In the first development runs the agent sometimes found the right figure and then handed in a query that returned something else: a breakdown where one number was asked for, or a rounded value. The scorer was left alone and the instructions for the final SQL were tightened.</p>
 <h2 id="runs">Recorded runs</h2>
 <p>9 runs from the development questions, chosen to show the loop working and failing. Each is a recording: the SQL, the rows and the answer are what the model wrote and saw.</p>
 <section class="run" id="run-voided-sales">
