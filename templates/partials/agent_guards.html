@@ -1,0 +1,9 @@
+<ul class="guards">
+{% for g in guards %}
+  <li>
+    <p class="guard-label">{{ g.label }}</p>
+    <pre><code>{{ g.sql }}</code></pre>
+    <p class="guard-message"><span class="badge badge-off">Refused</span> {{ g.message }}</p>
+  </li>
+{% endfor %}
+</ul>

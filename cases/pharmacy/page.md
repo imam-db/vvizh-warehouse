@@ -156,6 +156,10 @@ Most of the speed difference comes from the engines (columnar DuckDB against row
 - **Reproducible.** Two builds from scratch with the same seed produce identical marts.
 - **CI** runs all of this, plus SQL linting and a 60-day simulation, and publishes the [dbt docs]({{ case.docs_url }}).
 
+## An agent that queries it {#agent}
+
+The same star schema is also queried by a language model. Given only table and column names, an agent answers {{ agent_result("F").accuracy_pct | pct(0) }} of a set of hard questions correctly; given this warehouse's dbt documentation and a page of rules, {{ agent_result("D").accuracy_pct | pct(0) }}. [The evaluation](/pharmacy/agent/) shows every variant, the failures and the recorded runs, step by step.
+
 ## Run it yourself {#run}
 
 You need [uv](https://docs.astral.sh/uv/) and Postgres 16 or newer, for example through Docker.

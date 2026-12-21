@@ -4,6 +4,9 @@ The page text is in cases/<slug>/page.md: TOML front matter between `+++` lines,
 rendered as a Jinja2 template. Inside it, value(), ratio(), the number format filters and the HTML blocks are available
 (architecture(), star_schema(), data_table(), finding()).
 Finding charts are read from cases/<slug>/charts.toml. A heading `## Title {#anchor}` gets that anchor as its id.
+
+A case may have a companion page (ADR 0005): cases/<slug>/agent/ holds page.md and data/agent.json, and is written to
+/<slug>/agent/. Its references are in render_agent_body().
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ from markdown_it import MarkdownIt
 from markupsafe import Markup
 
 from . import findings, fmt
+from .agent import Agent, load_agent, loop_diagram, variant_label
 from .data import BuildError, Case, load_case
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,16 +55,27 @@ FACT_TYPES = {
 }
 
 
+OUTCOMES = {"correct": "Correct", "wrong": "Wrong", "no_answer": "No answer"}
+
+
+@dataclass
+class AgentPage:
+    agent: Agent
+    front: dict
+    body: str  # markdown + Jinja, not rendered yet
+
+
 @dataclass
 class Page:
     case: Case
     front: dict
     body: str  # markdown + Jinja, not rendered yet
     charts: dict  # contents of charts.toml (findings.load_config)
+    companion: AgentPage | None = None  # the page at /<slug>/agent/, when the case has one
 
 
-def read_page(case_dir: Path, case: Case) -> Page:
-    path = case_dir / "page.md"
+def split_front_matter(path: Path, required: tuple[str, ...]) -> tuple[dict, str]:
+    """The TOML front matter between `+++` lines and the text after it."""
     if not path.exists():
         raise BuildError(f"{path} does not exist")
     text = path.read_text(encoding="utf-8")
@@ -71,11 +86,22 @@ def read_page(case_dir: Path, case: Case) -> Page:
         front = tomllib.loads(match.group(1))
     except tomllib.TOMLDecodeError as exc:
         raise BuildError(f"{path}: invalid front matter: {exc}") from exc
-    for key in ("summary", "description", "architecture_alt", "stats"):
+    for key in required:
         if key not in front:
             raise BuildError(f"{path}: front matter needs {key!r}")
+    return front, text[match.end() :]
+
+
+def read_page(case_dir: Path, case: Case) -> Page:
+    front, body = split_front_matter(case_dir / "page.md", ("summary", "description", "architecture_alt", "stats"))
     charts = findings.load_config(case_dir / "charts.toml")
-    return Page(case=case, front=front, body=text[match.end() :], charts=charts)
+    companion = None
+    if (case_dir / "agent").is_dir():
+        agent_front, agent_body = split_front_matter(
+            case_dir / "agent" / "page.md", ("title", "summary", "description", "repo_url", "stats")
+        )
+        companion = AgentPage(agent=load_agent(case_dir / "agent" / "data"), front=agent_front, body=agent_body)
+    return Page(case=case, front=front, body=body, charts=charts, companion=companion)
 
 
 def load_cases(cases_dir: Path) -> list[Page]:
@@ -190,6 +216,7 @@ def render_body(env: Environment, page: Page) -> Markup:
 
     context = {
         **values(case),
+        **({"agent_result": page.companion.agent.result} if page.companion else {}),
         "architecture": architecture,
         "finding": finding,
         "star_schema": star_schema,
@@ -209,20 +236,135 @@ def render_body(env: Environment, page: Page) -> Markup:
         level = len(match.group(1))
         return f'<h{level} id="{match.group(3)}">{html.escape(match.group(2))}</h{level}>'
 
-    rendered = markdown().render(HEADING.sub(heading, text))
+    return Markup(_markdown_page(HEADING.sub(heading, text)))
+
+
+def _markdown_page(text: str) -> str:
+    rendered = markdown().render(text)
     # Markdown tables (no attributes) are wrapped so they can scroll on narrow screens, like the HTML block tables.
-    rendered = rendered.replace("<table>", '<div class="table-wrap">\n<table>').replace("</table>", "</table>\n</div>")
-    return Markup(rendered)
+    return rendered.replace("<table>", '<div class="table-wrap">\n<table>').replace("</table>", "</table>\n</div>")
+
+
+def agent_values(agent: Agent) -> dict:
+    """The references available in an agent page's text and front matter stats (docs/specs/agent-page.md §6)."""
+    return {
+        "agent": agent.data,
+        "result": agent.result,
+        "questions": agent.questions,
+        "corrected": agent.corrected,
+        "step_value": agent.step_value,
+    }
+
+
+def agent_cell(value: object) -> str:
+    """A value a recorded query returned, shown as the model saw it: no thousands separators, keys stay keys."""
+    if value is None:
+        return "NULL"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
+def render_agent_body(env: Environment, page: Page) -> Markup:
+    """Render cases/<slug>/agent/page.md. HTML blocks are put in after markdown, so SQL keeps its blank lines."""
+    agent = page.companion.agent
+    where = f"cases/{page.case.slug}/agent/page.md"
+    blocks: list[str] = []
+    shown: list[str] = []
+    plain = MarkdownIt("commonmark", {"html": False}).enable("table")  # for text from the data: no raw HTML
+
+    def block(template: str, **context) -> str:
+        blocks.append(env.get_template(f"partials/{template}.html").render(label=variant_label, **context))
+        return f'\n\n<div data-block="{len(blocks) - 1}"></div>\n\n'
+
+    def variants() -> str:
+        return block("agent_variants", variants=agent.data["variants"])
+
+    def variant_table(set: str, split: str, caption: str) -> str:  # noqa: A002
+        return block("agent_results", cells=agent.cells(set, split), variant=agent.variant, caption=caption)
+
+    def accuracy_chart(set: str, split: str, title: str) -> str:  # noqa: A002
+        chart = {"svg": Markup(agent.accuracy_chart(set, split, title)), "title": title}
+        blocks.append(
+            f'<figure class="chart-figure">\n<div class="chart-scroll">{chart["svg"]}</div>\n'
+            f"<figcaption>{html.escape(title)}</figcaption>\n</figure>"
+        )
+        return f'\n\n<div data-block="{len(blocks) - 1}"></div>\n\n'
+
+    def diagram() -> str:
+        blocks.append(f'<figure class="chart-figure">\n<div class="chart-scroll">{loop_diagram()}</div>\n</figure>')
+        return f'\n\n<div data-block="{len(blocks) - 1}"></div>\n\n'
+
+    def guards() -> str:
+        return block("agent_guards", guards=agent.data["guard_examples"])
+
+    def limits() -> str:
+        return "\n".join(f"- {html.escape(limit)}" for limit in agent.data["limits"])
+
+    def run(run_id: str, open: bool = False) -> str:  # noqa: A002
+        recorded = agent.run(run_id)
+        if run_id in shown:
+            raise BuildError(f"{where}: run({run_id!r}) is shown twice")
+        shown.append(run_id)
+        answer = recorded["answer"]
+        # The answer is the model's own markdown. Raw HTML in it is escaped, not passed through.
+        answer_html = plain.render(answer["text"]) if answer else ""
+        answer_html = answer_html.replace("<table>", '<div class="table-wrap">\n<table>')
+        return block(
+            "agent_run",
+            run=recorded,
+            variant=agent.variant(recorded["variant"]),
+            outcomes=OUTCOMES,
+            inline=lambda text: Markup(plain.renderInline(text)),
+            answer_html=Markup(answer_html.replace("</table>", "</table>\n</div>")),
+            cell=agent_cell,
+            open=open,
+        )
+
+    context = {
+        **agent_values(agent),
+        "case": page.case.meta,
+        "variants": variants,
+        "variant_table": variant_table,
+        "accuracy_chart": accuracy_chart,
+        "loop_diagram": diagram,
+        "guards": guards,
+        "limits": limits,
+        "run": run,
+    }
+    try:
+        text = page_environment(env).from_string(page.companion.body).render(context)
+    except BuildError as exc:
+        raise BuildError(f"{where}: {exc}") from exc
+    except Exception as exc:
+        raise BuildError(f"{where}: {type(exc).__name__}: {exc}") from exc
+    unused = [r["id"] for r in agent.data["recorded_runs"] if r["id"] not in shown]
+    if unused:
+        raise BuildError(f"{where}: recorded runs without run() on the page: {', '.join(unused)}")
+
+    def heading(match: re.Match) -> str:
+        level = len(match.group(1))
+        return f'<h{level} id="{match.group(3)}">{html.escape(match.group(2))}</h{level}>'
+
+    rendered = _markdown_page(HEADING.sub(heading, text))
+    return Markup(re.sub(r'<div data-block="(\d+)"></div>', lambda m: blocks[int(m.group(1))], rendered))
+
+
+def _stats(env: Environment, front: dict, context: dict) -> list[dict]:
+    stats = []
+    for stat in front["stats"]:
+        rendered = {key: page_environment(env).from_string(stat[key]).render(context) for key in ("label", "value")}
+        stats.append(rendered)
+    return stats
 
 
 def render_stats(env: Environment, page: Page) -> list[dict]:
     """The label and value of a front matter stat are small Jinja templates, e.g. `{{ count('fact') }} facts`."""
-    context = values(page.case)
-    stats = []
-    for stat in page.front["stats"]:
-        rendered = {key: page_environment(env).from_string(stat[key]).render(context) for key in ("label", "value")}
-        stats.append(rendered)
-    return stats
+    return _stats(env, page.front, values(page.case))
+
+
+def render_agent_stats(env: Environment, page: Page) -> list[dict]:
+    return _stats(env, page.companion.front, agent_values(page.companion.agent))
 
 
 def og_pages(root: Path = ROOT) -> dict[str, str]:
@@ -237,6 +379,12 @@ def og_pages(root: Path = ROOT) -> dict[str, str]:
             text=page.front["description"].removeprefix(f"{page.case.meta['title']}: "),
             stats=stats,
         )
+        if page.companion:
+            pages[f"{page.case.slug}-agent"] = template.render(
+                heading=page.companion.front["title"],
+                text=page.companion.front["description"],
+                stats=render_agent_stats(env, page)[:3],
+            )
     return pages
 
 
@@ -256,6 +404,7 @@ def build(root: Path = ROOT, out: Path | None = None) -> Path:
     shutil.copytree(root / "static", out / "assets")
 
     cards = []
+    urls = ["/", *(f"/{page.case.slug}/" for page in pages)]
     for page in pages:
         stats = render_stats(env, page)
         case_out = out / page.case.slug
@@ -274,7 +423,26 @@ def build(root: Path = ROOT, out: Path | None = None) -> Path:
                 og_image=og_image(root, page.case.slug),
             ),
         )
-        cards.append({"page": page, "case": page.case.meta, "stats": stats[:3]})
+        companions = []
+        if page.companion:
+            path = f"/{page.case.slug}/agent/"
+            write(
+                case_out / "agent" / "index.html",
+                env.get_template("agent.html").render(
+                    page=page.companion,
+                    case=page.case.meta,
+                    agent=page.companion.agent.data,
+                    source=page.companion.agent.source,
+                    repo_url=page.companion.front["repo_url"],
+                    stats=render_agent_stats(env, page),
+                    body=render_agent_body(env, page),
+                    path=path,
+                    og_image=og_image(root, f"{page.case.slug}-agent"),
+                ),
+            )
+            companions.append({"path": path, "title": page.companion.front.get("link", page.companion.front["title"])})
+            urls.append(path)
+        cards.append({"page": page, "case": page.case.meta, "stats": stats[:3], "companions": companions})
 
     home = {"heading": HOME_HEADING, "text": HOME_TEXT}
     write(
@@ -282,7 +450,6 @@ def build(root: Path = ROOT, out: Path | None = None) -> Path:
         env.get_template("home.html").render(cards=cards, path="/", og_image=og_image(root, "home"), **home),
     )
     write(out / "404.html", env.get_template("404.html").render(path="/404.html", og_image=None))
-    urls = ["/", *(f"/{page.case.slug}/" for page in pages)]
     write(out / "sitemap.xml", sitemap(urls))
     write(out / "robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {BASE_URL}/sitemap.xml")
     write(out / "_headers", HEADERS)

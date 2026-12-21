@@ -1,0 +1,61 @@
+<section class="run" id="run-{{ run.id }}">
+<h3>{{ run.title }}</h3>
+<p class="run-meta"><span class="badge {{ 'badge-on' if run.outcome == 'correct' else 'badge-off' }}">{{ outcomes[run.outcome] }}</span> <span>{{ label(variant) }} <span class="variant-id">{{ variant.name }}</span></span></p>
+<p class="run-question">{{ run.question }}</p>
+<p>{{ run.why }}</p>
+<details{% if open %} open{% endif %}>
+<summary>{{ run.steps | length }} tool calls, then the answer</summary>
+<ol class="steps">
+{% for step in run.steps %}
+  <li>
+  {% if step.tool == "run_sql" %}
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>{{ step.sql }}</code></pre>
+    {% if step.error is defined %}
+    <p class="step-error"><span class="badge badge-off">Error</span> returned to the model:</p>
+    <pre class="error"><code>{{ step.error }}</code></pre>
+    {% else %}
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr>{% for c in step.columns %}<th scope="col"><code>{{ c }}</code></th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in step.rows %}
+        <tr>{% for v in row %}<td>{{ cell(v) }}</td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if step.row_count > step.rows | length %}<p class="note">Showing {{ step.rows | length }} of {{ step.row_count }} rows.</p>{% endif %}
+    {% endif %}
+  {% elif step.tool == "describe_table" %}
+    <p class="step-tool"><code>describe_table({{ step.table }})</code> <span class="note">{{ step.summary }}</span></p>
+    {% if step.description is defined %}<p class="step-doc">{{ inline(step.description) }}</p>{% else %}<p class="step-doc">Names and types only: this variant has no table descriptions.</p>{% endif %}
+  {% else %}
+    <p class="step-tool"><code>{{ step.tool }}</code> <span class="note">{{ step.summary }}</span></p>
+  {% endif %}
+  </li>
+{% endfor %}
+</ol>
+{% if run.answer %}
+<div class="answer">
+<p class="answer-label">{{ "The model's answer" if not run.answer.cannot_answer else "The model declined to answer" }}</p>
+<div class="answer-text">
+{{ answer_html }}
+</div>
+{% if run.answer.sql %}
+<p class="answer-label">Final SQL</p>
+<pre><code>{{ run.answer.sql }}</code></pre>
+{% endif %}
+{% if run.answer.assumptions %}
+<p class="answer-label">Assumptions it stated</p>
+<ul>
+{% for a in run.answer.assumptions %}
+  <li>{{ a }}</li>
+{% endfor %}
+</ul>
+{% endif %}
+</div>
+{% endif %}
+<p class="note">{{ (run.usage.input_tokens + run.usage.output_tokens) | int }} tokens, {{ run.seconds | num(1) }} seconds.</p>
+</details>
+</section>

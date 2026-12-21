@@ -2,6 +2,7 @@
 
 | Date | PR | Change | Spec / ADR |
 | --- | --- | --- | --- |
+| 2026-12-21 | – | Agent page `/pharmacy/agent/` built from `pharmacy-sql-agent@06048bf`; ADR 0005 accepted; 81 tests | [spec](docs/specs/agent-page.md), [ADR 0005](docs/adr/0005-companion-pages-under-a-case.md) |
 | 2026-12-21 | – | Spec for the agent page `/pharmacy/agent/` and ADR 0005 (proposed): companion pages under a case | [spec](docs/specs/agent-page.md), [ADR 0005](docs/adr/0005-companion-pages-under-a-case.md) |
 | 2026-12-19 | – | Pharmacy data re-synced from `pharmacy-warehouse@e323dbe` (English table titles, stable order in analysis 10) | [spec §4](docs/specs/warehouse-site.md) |
 | 2026-12-19 | [#1](https://github.com/imam-db/vvizh-warehouse/pull/1) | Repo translated to English: code comments, messages, docs, ADRs, spec and changelog; ADR files renamed to English slugs | [ADR 0004](docs/adr/0004-english-only.md) |
@@ -13,6 +14,28 @@
 | 2026-12-18 | – | Phase 2: site generator (contract validation, `value()`, number formatting, home page, Pharmacy page without findings), data sync, 43 tests | [spec §4–§9](docs/specs/warehouse-site.md), [ADR 0003](docs/adr/0003-static-site-from-python-generator.md) |
 | 2026-12-18 | – | Spec §5 aligned with the finished Pharmacy export: no `source_commit`, table meta from dbt, `analyses` list | [spec §5](docs/specs/warehouse-site.md#5-data-contract-version-1) |
 | 2026-12-18 | – | Phase 0: docs foundation, site spec, ADR 0001–0003 | [spec](docs/specs/warehouse-site.md), [ADR 0001](docs/adr/0001-one-site-many-cases.md), [0002](docs/adr/0002-case-export-data-contract.md), [0003](docs/adr/0003-static-site-from-python-generator.md) |
+
+## 2026-12-21 — Agent page
+
+### Added
+
+- `/pharmacy/agent/`: the evaluation of the text-to-SQL agent built on the Pharmacy warehouse. Five variants compared on held-out questions, four ways it fails, nine recorded runs step by step, the SQL guard's refusals, and the limits of the numbers. Nothing is run when the page is built or opened.
+- `schemas/agent-v1.schema.json` and `src/warehouse_site/agent.py`: the contract for `agent.json`, its loader and the references `result()`, `questions()`, `corrected()`, `step_value()`, `variants()`, `variant_table()`, `accuracy_chart()`, `loop_diagram()`, `guards()`, `limits()` and `run()`.
+- `scripts/sync_agent.py`: copies and validates `export/agent.json` from the agent repo into `cases/pharmacy/agent/data/`, with `SOURCE`.
+- `cases/pharmacy/agent/page.md`: the page text. Every number is a reference; a test fails on a typed one, and the build fails on a recorded run that is not shown.
+- Link preview image `static/og/pharmacy-agent.png`; the page is in the sitemap.
+- `tests/test_agent.py`: contract, references, escaping of SQL and model text, broken references.
+
+### Changed
+
+- `/pharmacy/` has a short section "An agent that queries it" with the two headline numbers by reference, and the Pharmacy card on the home page links to the agent page.
+- ADR 0005 is accepted.
+- Code blocks in page text may be wider than the text column, so commands are not cut off.
+- `data.read_source()` is shared by cases and agent pages.
+
+### Not yet done
+
+- The page text awaits the owner's review, and nothing is published: the branch `feat/agent-page` is not merged. The data comes from a commit of the agent repo that is not on GitHub yet.
 
 ## 2026-12-21 — Spec for the agent page
 

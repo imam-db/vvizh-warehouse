@@ -1,6 +1,6 @@
 # 0005. A case may have companion pages under its URL
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-21
 
 ## Context

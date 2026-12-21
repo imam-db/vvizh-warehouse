@@ -123,6 +123,18 @@ def _major(obj: dict, where: Path) -> None:
         raise BuildError(f"{where}: schema_version {version!r} is not supported (supported: {SUPPORTED_MAJOR}.x)")
 
 
+def read_source(data_dir: Path) -> dict[str, str]:
+    """The `key: value` lines of SOURCE (repo, commit, synced), or nothing when the file does not exist."""
+    source = {}
+    source_path = data_dir / "SOURCE"
+    if source_path.exists():
+        for line in source_path.read_text(encoding="utf-8").splitlines():
+            key, _, val = line.partition(":")
+            if val:
+                source[key.strip()] = val.strip()
+    return source
+
+
 def load_case(data_dir: Path) -> Case:
     """Read case.json, results/*.json, assets/ and SOURCE from one data folder, then validate everything."""
     case_path = data_dir / "case.json"
@@ -150,11 +162,4 @@ def load_case(data_dir: Path) -> Case:
         if not (data_dir / "assets" / asset).is_file():
             raise BuildError(f"{data_dir / 'assets' / asset} is listed in case.json but does not exist")
 
-    source = {}
-    source_path = data_dir / "SOURCE"
-    if source_path.exists():
-        for line in source_path.read_text(encoding="utf-8").splitlines():
-            key, _, val = line.partition(":")
-            if val:
-                source[key.strip()] = val.strip()
-    return Case(path=data_dir, meta=meta, results=results, source=source)
+    return Case(path=data_dir, meta=meta, results=results, source=read_source(data_dir))

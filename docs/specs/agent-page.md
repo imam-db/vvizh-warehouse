@@ -1,6 +1,6 @@
 # Spec: the agent page, `/pharmacy/agent/`
 
-Status: **Draft** · Created: 2026-12-21 · Related ADRs: [0002](../adr/0002-case-export-data-contract.md), [0003](../adr/0003-static-site-from-python-generator.md), [0005](../adr/0005-companion-pages-under-a-case.md) (proposed) · Site spec: [warehouse-site.md](warehouse-site.md)
+Status: **Built, not yet published** · Created: 2026-12-21 · Related ADRs: [0002](../adr/0002-case-export-data-contract.md), [0003](../adr/0003-static-site-from-python-generator.md), [0005](../adr/0005-companion-pages-under-a-case.md) · Site spec: [warehouse-site.md](warehouse-site.md)
 
 ## 1. Goal
 
@@ -85,7 +85,7 @@ Written by `scripts/export_site.py` in the agent repo. It is built from committe
 
 ```json
 {
-  "version": 1,
+  "schema_version": "1.0",
   "evaluated_on": "2026-12-21",
   "models": ["deepseek-v4.1-flash-1017"],
   "temperature": 0,
@@ -131,10 +131,11 @@ Rules the site relies on:
 - `failures` may name held-out questions by id. Ids are shown; no held-out question text exists in the file.
 - Result rows are synthetic warehouse data and may be published.
 
-Two differences from the case contract ([spec §5](warehouse-site.md#5-data-contract-version-1)), to settle before the first sync (§10, step 1):
+Compared with the case contract ([spec §5](warehouse-site.md#5-data-contract-version-1)):
 
-- The version key is `version: 1`, not `schema_version: "1.0"`. **Proposed:** the agent repo renames it to `schema_version: "1.0"`, so one rule covers every file the site reads.
+- The version key is the same, `schema_version: "1.0"`. The export first carried `version: 1`; the agent repo renamed it before the first sync, so one rule covers every file the site reads.
 - Keys are in insertion order, not sorted. Accepted as is: the order is fixed by the script, and the file is read by key.
+- The file has no repo URL. The sync script takes it from the agent repo's `origin` remote and writes it to `SOURCE`; the page's buttons use `repo_url` from the front matter of `page.md`.
 
 `schemas/agent-v1.schema.json` describes the file with `additionalProperties: false` at the top level and on result cells, so a renamed or missing key fails the sync, not the reader.
 
@@ -147,19 +148,26 @@ References available in the page (all fail the build when they find nothing or m
 | Reference | Returns | Example |
 | --- | --- | --- |
 | `result(variant, set="hard", split="test")` | one result cell | `{{ result("F").accuracy \| pct(0) }}` → `79%` |
+| `result(...).accuracy_pct` | the accuracy as a percentage, computed from `correct` and `answers` | for the `pct` filter |
 | `result(...).correct`, `.answers`, `.mean_tool_calls`, `.mean_tokens_per_question`, `.latency_p50_seconds`, `.failures` | fields of the cell | `{{ result("D").correct }} of {{ result("D").answers }}` |
 | `questions(set=None, split=None)` | a count from `question_sets` | `{{ questions() }}` → `78` |
 | `agent.*` | top-level fields | `{{ agent.max_tool_calls }}`, `{{ agent.models[0] }}` |
 | `corrected()` | number of corrected answers | `{{ corrected() }}` → `13` |
-| `variant_table(set, split)` | the comparison table (§7, section 5) | |
-| `accuracy_chart(set, split)` | a bar chart, one bar per variant | reuses `charts.bars` |
-| `run(id)` | one recorded run, rendered (§7, section 7) | `{{ run("voided-sales") }}` |
+| `variants()` | the table of what each variant gives the model | |
+| `variant_table(set, split, caption)` | the comparison table (§7, section 5) | |
+| `accuracy_chart(set, split, title)` | a bar chart, one bar per variant, the best highlighted | reuses `charts.bars` |
+| `loop_diagram()` | the agent loop as an SVG | |
+| `run(id, open=False)` | one recorded run, rendered (§7, section 7) | `{{ run("voided-sales", open=True) }}` |
 | `guards()` | the refused statements with their messages | |
 | `limits()` | the `limits` list | |
 
 Existing filters (`int`, `pct`, `idr`, `date`) apply. A recorded run that is in the data but not called through `run()` fails the build, like an unused chart on the case page: the choice of what is shown stays in the agent repo.
 
-Figures quoted from a recorded run in prose (for example "5,681 instead of 4,627") are not in the result cells. They are either read from the run's steps with a `step_value(run_id, step, column)` reference, or left out. Typing them is not allowed.
+Figures quoted from a recorded run in prose are not in the result cells. They are either read from the run's steps with a `step_value(run_id, step, col, row=1)` reference, or left out. Typing them is not allowed.
+
+On the case page, `agent_result(variant, set, split)` is available when the case has an agent page, so `/pharmacy/` can quote the headline numbers by reference.
+
+Variants are shown by a label derived from their flags ("Names and types only", "Documentation and notes"), with the letter from the data next to it. Text that comes from the data and may contain markdown (the model's answer, a table description) is rendered with raw HTML switched off.
 
 ## 7. The page
 
@@ -219,10 +227,10 @@ Work happens on a branch: a push to `main` deploys.
 ## 11. Done criteria
 
 - [ ] `warehouse.vvizh.com/pharmacy/agent/` is live.
-- [ ] Every number on the page comes from `cases/pharmacy/agent/data/agent.json`, and the build fails when a reference is broken.
-- [ ] All recorded runs in the export are shown, each with its steps, answer, SQL and assumptions.
-- [ ] No held-out question text appears on the page.
-- [ ] The page is readable without JavaScript and looks right at 360 px and on desktop.
+- [x] Every number on the page comes from `cases/pharmacy/agent/data/agent.json`, and the build fails when a reference is broken.
+- [x] All recorded runs in the export are shown, each with its steps, answer, SQL and assumptions.
+- [x] No held-out question text appears on the page.
+- [x] The page is readable without JavaScript and looks right at 360 px and on desktop (checked locally).
 - [ ] `/pharmacy/` and the home page link to it; the sitemap lists it.
 - [ ] CI is green and `site/` matches its sources.
 
@@ -232,7 +240,8 @@ Out of scope: a live demo (it needs a key on a server, costs money per visitor a
 
 Open:
 
-- **The version key** (§5): rename in the agent repo, or accept `version: 1` on this page only. Proposed: rename.
+- ~~The version key~~ (§5): renamed to `schema_version` in the agent repo.
 - **The page text** is drafted from the agent repo's README and awaits the owner's review before it is published, as the findings on `/pharmacy/` did.
 - **A second model.** If variant C (a smaller model) is run later, the page needs a second chart or a model switch in the table. Not designed here; the contract already carries `models` as a list.
-- **The loop diagram**: drawn by the generator at build time (proposed), or exported as an SVG by the agent repo like `architecture.svg`.
+- ~~The loop diagram~~: drawn by the generator at build time (`agent.loop_diagram()`).
+- **The fourth failure** (§7, section 6), the shape of the answer, has no recorded run to link to: the export has none that shows it.

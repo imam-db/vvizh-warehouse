@@ -1,0 +1,1194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An agent that queries the warehouse · vvizh warehouse</title>
+<meta name="description" content="A text-to-SQL agent over the Pharmacy star schema, written without a framework and evaluated on questions with known answers: what documentation and domain rules are worth, and where the agent fails.">
+<link rel="canonical" href="https://warehouse.vvizh.com/pharmacy/agent/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="vvizh warehouse">
+<meta property="og:title" content="An agent that queries the warehouse · vvizh warehouse">
+<meta property="og:description" content="A text-to-SQL agent over the Pharmacy star schema, written without a framework and evaluated on questions with known answers: what documentation and domain rules are worth, and where the agent fails.">
+<meta property="og:url" content="https://warehouse.vvizh.com/pharmacy/agent/">
+<meta property="og:image" content="https://warehouse.vvizh.com/assets/og/pharmacy-agent.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=DM+Serif+Display&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="/">vvizh<span class="dot">.</span> <span class="brand-sub">warehouse</span></a>
+  <nav aria-label="Site">
+<a href="/pharmacy/">Pharmacy Warehouse</a><a href="/">All cases</a>    <a href="https://vvizh.com">vvizh.com</a>
+  </nav>
+</header>
+<main id="main">
+<section class="hero" id="top">
+  <p class="eyebrow">Companion to <a href="/pharmacy/">Pharmacy Warehouse</a></p>
+  <h1>An agent that queries the warehouse</h1>
+  <p class="lede">A language model is given the Pharmacy star schema, a few tools and a business question, and has to answer with SQL. This page measures how often it is right, shows where it goes wrong, and puts a number on what the warehouse&#39;s documentation is worth to it.</p>
+  <dl class="stats">
+    <div><dt>Questions with a known answer</dt><dd>78</dd></div>
+    <div><dt>Hard held-out, names and types only</dt><dd>79%</dd></div>
+    <div><dt>Hard held-out, documentation and notes</dt><dd>100%</dd></div>
+    <div><dt>Tool calls allowed per question</dt><dd>8</dd></div>
+  </dl>
+  <p class="actions">
+    <a class="button" href="https://github.com/imam-db/pharmacy-sql-agent">Agent repository on GitHub</a>
+    <a class="button button-quiet" href="/pharmacy/">The warehouse it queries</a>
+  </p>
+</section>
+<article class="prose">
+<h2 id="question">The question</h2>
+<p>The <a href="/pharmacy/">Pharmacy warehouse</a> was modelled so that people could ask it questions. Can a language model ask them too, and get the same answers an analyst would?</p>
+<p>The model is easy to query badly. Three things on the warehouse page are exactly the things an agent has to get right:</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>In the warehouse</th>
+<th>What a careless query does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Voided sales <a href="/pharmacy/#case">stay in the fact table</a>, flagged</td>
+<td>Counts them, and overstates revenue</td>
+</tr>
+<tr>
+<td>Products, members and employees <a href="/pharmacy/#model">are versioned</a></td>
+<td>Counts versions as if they were products, or reports a sale under today's category</td>
+</tr>
+<tr>
+<td>Stock is <a href="/pharmacy/#model">a daily snapshot</a></td>
+<td>Adds up the same stock once per day</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>None of these raises an error. The SQL runs, a number comes back, and the number is wrong. So the agent is judged the way the warehouse is: by whether the result is right.</p>
+<h2 id="how">How it works</h2>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 184" width="720" height="184" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>The agent loop</title>
+<desc>A question goes to the model. The model calls a tool; SQL passes a guard before it reaches the warehouse. Rows, or the error message, go back to the model. The loop ends when the model calls answer, with its text, its final SQL and its assumptions.</desc>
+<defs><marker id="loop-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#8a8a8a"/></marker></defs>
+<rect x="0" y="50" width="100" height="40" rx="4" fill="none" stroke="#8a8a8a"/>
+<text x="50" y="75" text-anchor="middle" fill="#e8e8e8">Question</text>
+<rect x="150" y="50" width="100" height="40" rx="4" fill="none" stroke="#39ff8f"/>
+<text x="200" y="75" text-anchor="middle" fill="#e8e8e8">Model</text>
+<rect x="350" y="50" width="120" height="40" rx="4" fill="none" stroke="#8a8a8a"/>
+<text x="410" y="75" text-anchor="middle" fill="#e8e8e8">SQL guard</text>
+<rect x="570" y="50" width="150" height="40" rx="4" fill="none" stroke="#8a8a8a"/>
+<text x="645" y="75" text-anchor="middle" fill="#e8e8e8">Warehouse (marts)</text>
+<rect x="95" y="140" width="210" height="40" rx="4" fill="none" stroke="#8a8a8a"/>
+<text x="200" y="165" text-anchor="middle" fill="#e8e8e8">Answer, SQL, assumptions</text>
+<path d="M100 70 H148" fill="none" stroke="#8a8a8a" marker-end="url(#loop-arrow)"/>
+<path d="M250 70 H348" fill="none" stroke="#8a8a8a" marker-end="url(#loop-arrow)"/>
+<path d="M470 70 H568" fill="none" stroke="#8a8a8a" marker-end="url(#loop-arrow)"/>
+<path d="M645 50 V22 H200 V48" fill="none" stroke="#8a8a8a" marker-end="url(#loop-arrow)"/>
+<path d="M200 90 V138" fill="none" stroke="#8a8a8a" marker-end="url(#loop-arrow)"/>
+<text x="300" y="62" text-anchor="middle" fill="#8a8a8a">tool call</text>
+<text x="520" y="62" text-anchor="middle" fill="#8a8a8a">one SELECT</text>
+<text x="422" y="14" text-anchor="middle" fill="#8a8a8a">rows, or the error message</text>
+<text x="210" y="120" text-anchor="start" fill="#8a8a8a">answer</text>
+</svg></div>
+</figure>
+<ol>
+<li>The model gets the question, a list of the tables, and three tools: <code>list_tables</code>, <code>describe_table</code> and <code>run_sql</code>.</li>
+<li>It calls a tool. A SQL statement must pass a guard before it reaches the database.</li>
+<li>The rows come back, or the error message does, and the model decides what to do next.</li>
+<li>After at most 8 tool calls it must call <code>answer</code>, with its text, the final SQL and the assumptions it made. It may also say the question cannot be answered.</li>
+</ol>
+<p>The loop is written by hand in Python: no agent framework and no vendor SDK. The model is reached through an OpenAI-compatible endpoint, so the provider can be swapped. Everything here was measured with <code>deepseek-v4.1-flash-1017</code> at temperature 0.</p>
+<h2 id="guardrails">Guardrails</h2>
+<p>The warehouse file is opened read-only, and every statement is parsed before it runs. One <code>SELECT</code>, against the star schema only, with a row limit and a timeout. A refusal is returned to the model as a message it can act on:</p>
+<ul class="guards">
+  <li>
+    <p class="guard-label">A write</p>
+    <pre><code>delete from marts.fct_sales_line where is_voided</code></pre>
+    <p class="guard-message"><span class="badge badge-off">Refused</span> Only SELECT is allowed; got DELETE. The warehouse is read-only.</p>
+  </li>
+  <li>
+    <p class="guard-label">Two statements</p>
+    <pre><code>select 1; drop table marts.dim_branch</code></pre>
+    <p class="guard-message"><span class="badge badge-off">Refused</span> Send exactly one statement; got 2.</p>
+  </li>
+  <li>
+    <p class="guard-label">A table outside the marts</p>
+    <pre><code>select * from raw.sale limit 5</code></pre>
+    <p class="guard-message"><span class="badge badge-off">Refused</span> Table &#39;raw.sale&#39; is not in marts. Only the marts schema may be queried.</p>
+  </li>
+  <li>
+    <p class="guard-label">A file on disk</p>
+    <pre><code>select * from read_csv(&#39;C:/Users/someone/secrets.csv&#39;)</code></pre>
+    <p class="guard-message"><span class="badge badge-off">Refused</span> Table function read_csv() is not allowed. Query marts tables directly.</p>
+  </li>
+</ul>
+
+<h2 id="results">What was measured</h2>
+<p>78 questions were written, each with a query that gives the known answer. An answer counts as correct when the model's final SQL returns the same result as that query, whatever the SQL looks like. Unanswerable questions are correct only when the model declines.</p>
+<p>The questions are split in two. The development half was used to tune the prompt. The other 33 were held out and run once, at the end, so the prompt could not be fitted to them. Their text is not on this page or anywhere the model can see it; a held-out question appears only by its id.</p>
+<p>The same questions were put to 5 variants of the agent, which differ only in what the model is told about the warehouse. Each was run 3 times.</p>
+<div class="table-wrap">
+<table class="data variants">
+  <caption>What each variant gives the model</caption>
+  <thead><tr><th scope="col">Variant</th><th scope="col">Documentation</th><th scope="col">Domain notes</th><th scope="col">Schema</th><th scope="col">What it measures</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Names and types only <span class="variant-id">F</span></th><td>no</td><td>no</td><td>by tool</td><td>A without the warehouse documentation: table names, column names and types only. What the dbt descriptions are worth.</td></tr>
+    <tr><th scope="row">Documentation <span class="variant-id">A</span></th><td>yes</td><td>no</td><td>by tool</td><td>Schema card only: the baseline.</td></tr>
+    <tr><th scope="row">Notes, no documentation <span class="variant-id">G</span></th><td>no</td><td>yes</td><td>by tool</td><td>F plus domain notes: can hand-written notes stand in for the warehouse documentation?</td></tr>
+    <tr><th scope="row">Documentation and notes <span class="variant-id">B</span></th><td>yes</td><td>yes</td><td>by tool</td><td>A plus domain notes: what the modelling knowledge is worth.</td></tr>
+    <tr><th scope="row">Docs and notes, schema in prompt <span class="variant-id">D</span></th><td>yes</td><td>yes</td><td>in the prompt</td><td>B without describe_table (the full schema goes into the prompt): does the extra tool pay for its tokens?</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>The documentation is what the warehouse repo already has: the dbt descriptions of every table and column. The domain notes are one page of rules written for the agent, such as what &quot;today&quot; means in data that ends on a fixed day.</p>
+<h3 id="results-hard">Documentation and notes close the gap on hard questions</h3>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 134" width="720" height="134" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>Share of hard held-out questions answered correctly, by what the model is told</title>
+<desc>Bar chart. Names and types only: 79%; Documentation: 90%; Notes, no documentation: 95%; Documentation and notes: 98%; Docs and notes, schema in prompt: 100%.</desc>
+<text x="239" y="16" text-anchor="end" fill="#e8e8e8">Names and types only</text>
+<rect x="249" y="5" width="330.8" height="16" rx="2" fill="#39ff8f59"/>
+<text x="587.8" y="16" text-anchor="start" fill="#8a8a8a">79%</text>
+<text x="239" y="42" text-anchor="end" fill="#e8e8e8">Documentation</text>
+<rect x="249" y="31" width="380.9" height="16" rx="2" fill="#39ff8f59"/>
+<text x="637.9" y="42" text-anchor="start" fill="#8a8a8a">90%</text>
+<text x="239" y="68" text-anchor="end" fill="#e8e8e8">Notes, no documentation</text>
+<rect x="249" y="57" width="401" height="16" rx="2" fill="#39ff8f59"/>
+<text x="658" y="68" text-anchor="start" fill="#8a8a8a">95%</text>
+<text x="239" y="94" text-anchor="end" fill="#e8e8e8">Documentation and notes</text>
+<rect x="249" y="83" width="411" height="16" rx="2" fill="#39ff8f59"/>
+<text x="668" y="94" text-anchor="start" fill="#8a8a8a">98%</text>
+<text x="239" y="120" text-anchor="end" fill="#e8e8e8">Docs and notes, schema in prompt</text>
+<rect x="249" y="109" width="421" height="16" rx="2" fill="#39ff8f"/>
+<text x="678" y="120" text-anchor="start" fill="#e8e8e8">100%</text>
+</svg></div>
+<figcaption>Share of hard held-out questions answered correctly, by what the model is told</figcaption>
+</figure>
+<div class="table-wrap">
+<table class="data variants">
+  <caption>Hard question set, held-out half</caption>
+  <thead><tr><th scope="col">Variant</th><th scope="col" class="num">Correct</th><th scope="col" class="num">Accuracy</th><th scope="col" class="num">Per run</th><th scope="col" class="num">Tool calls</th><th scope="col" class="num">Tokens</th><th scope="col" class="num">Seconds</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Names and types only <span class="variant-id">F</span></th><td class="num">33 of 42</td><td class="num">79%</td><td class="num">10, 11, 12</td><td class="num">6.9</td><td class="num">19,776</td><td class="num">18.1</td></tr>
+    <tr><th scope="row">Documentation <span class="variant-id">A</span></th><td class="num">38 of 42</td><td class="num">90%</td><td class="num">13, 12, 13</td><td class="num">5.7</td><td class="num">18,901</td><td class="num">13.1</td></tr>
+    <tr><th scope="row">Notes, no documentation <span class="variant-id">G</span></th><td class="num">40 of 42</td><td class="num">95%</td><td class="num">13, 14, 13</td><td class="num">5.4</td><td class="num">17,801</td><td class="num">13.5</td></tr>
+    <tr><th scope="row">Documentation and notes <span class="variant-id">B</span></th><td class="num">41 of 42</td><td class="num">98%</td><td class="num">14, 14, 13</td><td class="num">5</td><td class="num">19,040</td><td class="num">14</td></tr>
+    <tr><th scope="row">Docs and notes, schema in prompt <span class="variant-id">D</span></th><td class="num">42 of 42</td><td class="num">100%</td><td class="num">14, 14, 14</td><td class="num">4.1</td><td class="num">20,251</td><td class="num">12.3</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">Tool calls and tokens are means per question, seconds the median per question; correct answers are counted over 3 runs of 14 questions.</p>
+
+<p>With table and column names alone, the agent answers 33 of 42 correctly. The dbt documentation takes that to 38; the notes without documentation, to 40. Both together give 41, and putting the whole schema in the prompt instead of behind a tool gives 42, with the fewest tool calls: 4.1 per question against 6.9 for the variant that has to work the model out from the data.</p>
+<p>The gap between the worst and the best variant is real. The gaps between neighbours are a few answers wide, and a few answers is also how much a variant differs from itself between runs, so the order of the top three is not established.</p>
+<h3 id="results-main">The first question set was too easy</h3>
+<div class="table-wrap">
+<table class="data variants">
+  <caption>First question set, held-out half</caption>
+  <thead><tr><th scope="col">Variant</th><th scope="col" class="num">Correct</th><th scope="col" class="num">Accuracy</th><th scope="col" class="num">Per run</th><th scope="col" class="num">Tool calls</th><th scope="col" class="num">Tokens</th><th scope="col" class="num">Seconds</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Documentation <span class="variant-id">A</span></th><td class="num">57 of 57</td><td class="num">100%</td><td class="num">19, 19, 19</td><td class="num">4.2</td><td class="num">14,499</td><td class="num">11.3</td></tr>
+    <tr><th scope="row">Documentation and notes <span class="variant-id">B</span></th><td class="num">57 of 57</td><td class="num">100%</td><td class="num">19, 19, 19</td><td class="num">3.3</td><td class="num">14,929</td><td class="num">10.1</td></tr>
+    <tr><th scope="row">Docs and notes, schema in prompt <span class="variant-id">D</span></th><td class="num">57 of 57</td><td class="num">100%</td><td class="num">19, 19, 19</td><td class="num">2.8</td><td class="num">14,028</td><td class="num">9.8</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">Tool calls and tokens are means per question, seconds the median per question; correct answers are counted over 3 runs of 19 questions.</p>
+
+<p>Every variant that was run on the first held-out set answered all of it. That says little about the variants and a lot about the questions, which is why the harder set above was written. The two variants without documentation were added afterwards and were not run on this half.</p>
+<h3 id="correction">One scoring error, corrected</h3>
+<p>On one held-out question the known answer accepted a supplier's code but not its name. 13 answers that gave the name were scored as wrong. They are counted as correct here. The reports in the repository are left as they were scored, with the corrections listed next to them.</p>
+<h2 id="failures">Where it fails</h2>
+<h3 id="fail-last-month">&quot;Last month&quot; follows a rule nobody wrote down</h3>
+<p>The data ends on the last day of a year. To the business, &quot;last month&quot; is then November; to a model that looks at the data, it is the last month that has any. With documentation but no notes, the agent got this wrong in 3 of 3 development runs, and a held-out question with the same trap in 3 of 3. One line in the notes fixes it. <a href="#run-last-month">See the run</a>.</p>
+<h3 id="fail-unanswerable">An answer to a question that has none</h3>
+<p>Asked for competitors' prices, which the warehouse does not hold, the agent should decline. In 1 of 3 development runs one variant answered with the pharmacy's own prices instead. The text is fluent and the SQL runs. This is the failure that matters most, because nothing about the answer looks wrong. <a href="#run-competitor-prices-answered">See the run</a>.</p>
+<h3 id="fail-steps">Without documentation, the steps run out</h3>
+<p>A model that is told nothing has to find the versioning, the void flag and the grain by querying. That costs tool calls, and the limit is 8. The variant without documentation or notes is the only one that hit the limit on the hard held-out questions. <a href="#run-no-documentation">See the run</a>.</p>
+<h3 id="fail-shape">The right number in the wrong shape</h3>
+<p>In the first development runs the agent often found the right figure and then handed in a query that returned something else: a breakdown where one number was asked for, or a rounded value. The scorer was left alone and the instructions for the final SQL were tightened.</p>
+<h2 id="runs">Recorded runs</h2>
+<p>9 runs from the development questions, chosen to show the loop working and failing. Each is a recording: the SQL, the rows and the answer are what the model wrote and saw.</p>
+<section class="run" id="run-voided-sales">
+<h3>Voided sales are left out</h3>
+<p class="run-meta"><span class="badge badge-on">Correct</span> <span>Documentation and notes <span class="variant-id">B</span></span></p>
+<p class="run-question">What were total net sales in 2025, in rupiah?</p>
+<p>The fact table keeps voided lines. Including them overstates the year by Rp 39 million.</p>
+<details open>
+<summary>3 tool calls, then the answer</summary>
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>describe_table(fct_sales_line)</code> <span class="note">26 columns</span></p>
+<p class="step-doc">Sales transaction fact. <strong>Grain: one item row in one cashier sale.</strong> SCD2 dimensions are chosen by the time of the sale. Voided sales stay (<code>is_voided = true</code>); filter <code>not is_voided</code> for sales figures. Incremental by extract time (<code>source_extracted_at</code>) with a 3-day window.</p>  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT min(date_key) AS min_d, max(date_key) AS max_d, sum(CASE WHEN is_voided THEN 1 ELSE 0 END) AS voided_lines, count(*) AS lines FROM marts.fct_sales_line</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>min_d</code></th><th scope="col"><code>max_d</code></th><th scope="col"><code>voided_lines</code></th><th scope="col"><code>lines</code></th></tr></thead>
+      <tbody>
+        <tr><td>20250101</td><td>20251231</td><td>1621</td><td>335466</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT sum(net_amount) AS total_net_sales, count(*) AS lines FROM marts.fct_sales_line WHERE NOT is_voided AND date_key BETWEEN 20250101 AND 20251231</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>total_net_sales</code></th><th scope="col"><code>lines</code></th></tr></thead>
+      <tbody>
+        <tr><td>7919080365</td><td>333845</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </li>
+</ol>
+<div class="answer">
+<p class="answer-label">The model&#39;s answer</p>
+<div class="answer-text">
+<p>Total net sales in 2025 were IDR 7,919,080,365 (about Rp 7.92 billion), summed over 333,845 non-voided sale lines across the eight pharmacies. The warehouse branch sells nothing, so it contributes no sales.</p>
+
+</div>
+<p class="answer-label">Final SQL</p>
+<pre><code>SELECT sum(net_amount) AS total_net_sales FROM marts.fct_sales_line WHERE NOT is_voided AND date_key BETWEEN 20250101 AND 20251231</code></pre>
+<p class="answer-label">Assumptions it stated</p>
+<ul>
+  <li>Net sales = sum of fct_sales_line.net_amount (qty × unit_price − discount)</li>
+  <li>Voided sale lines (is_voided = true) excluded</li>
+  <li>2025 = date_key 20250101–20251231, which is the full extent of the data</li>
+  <li>All branches included; the central warehouse has no sales transactions</li>
+</ul>
+</div>
+<p class="note">11,283 tokens, 6.5 seconds.</p>
+</details>
+</section>
+
+<section class="run" id="run-category-at-time-of-sale">
+<h3>A product that changed category</h3>
+<p class="run-meta"><span class="badge badge-on">Correct</span> <span>Documentation and notes <span class="variant-id">B</span></span></p>
+<p class="run-question">What were 2025 net sales of the category &#34;Vitamin &amp; Suplemen&#34;, counting each sale under the category the product had when it was sold?</p>
+<p>The product dimension is versioned. Sales count under the category the product was in when it was sold, which is a different number from today&#39;s category.</p>
+<details>
+<summary>4 tool calls, then the answer</summary>
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>describe_table(dim_product)</code> <span class="note">15 columns</span></p>
+<p class="step-doc">Products, SCD Type 2. A new version is created when name, category, drug class, prescription status, selling price, or deleted status changes. Change points come from the row history of <code>product</code> in raw and the <code>product_price</code> ranges in the OLTP.</p>  </li>
+  <li>
+    <p class="step-tool"><code>describe_table(fct_sales_line)</code> <span class="note">26 columns</span></p>
+<p class="step-doc">Sales transaction fact. <strong>Grain: one item row in one cashier sale.</strong> SCD2 dimensions are chosen by the time of the sale. Voided sales stay (<code>is_voided = true</code>); filter <code>not is_voided</code> for sales figures. Incremental by extract time (<code>source_extracted_at</code>) with a 3-day window.</p>  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT SUM(f.net_amount) AS net_sales, COUNT(*) AS lines, COUNT(DISTINCT p.product_id) AS products
+FROM marts.fct_sales_line f
+JOIN marts.dim_product p ON p.product_key = f.product_key
+JOIN marts.dim_date d ON d.date_key = f.date_key
+WHERE d.year = 2025 AND NOT f.is_voided AND p.category_name = &#39;Vitamin &amp; Suplemen&#39;</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>net_sales</code></th><th scope="col"><code>lines</code></th><th scope="col"><code>products</code></th></tr></thead>
+      <tbody>
+        <tr><td>2559466630</td><td>52835</td><td>17</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT p.category_name, SUM(f.net_amount) AS net_sales
+FROM marts.fct_sales_line f
+JOIN marts.dim_product p ON p.product_key = f.product_key
+JOIN marts.dim_date d ON d.date_key = f.date_key
+WHERE d.year = 2025 AND NOT f.is_voided
+GROUP BY 1 ORDER BY 2 DESC</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>category_name</code></th><th scope="col"><code>net_sales</code></th></tr></thead>
+      <tbody>
+        <tr><td>Vitamin &amp; Suplemen</td><td>2559466630</td></tr>
+        <tr><td>Batuk &amp; Flu</td><td>1220095465</td></tr>
+        <tr><td>Obat Luar &amp; P3K</td><td>1023247750</td></tr>
+        <tr><td>Imunomodulator</td><td>692559710</td></tr>
+        <tr><td>Analgesik &amp; Antipiretik</td><td>679874990</td></tr>
+      </tbody>
+    </table>
+    </div>
+<p class="note">Showing 5 of 13 rows.</p>  </li>
+</ol>
+<div class="answer">
+<p class="answer-label">The model&#39;s answer</p>
+<div class="answer-text">
+<p>2025 net sales for the category &quot;Vitamin &amp; Suplemen&quot; were IDR 2,559,466,630 (about IDR 2.56 billion), across 52,835 sale lines and 17 distinct products. This is the largest category in 2025 — roughly 26% of total net sales.</p>
+<p>Method: summed fct_sales_line.net_amount for 2025 sale dates, excluding voided lines, joining each line to the dim_product version in effect at the time of the sale (so a product is counted under the category it had when sold, not its current category).</p>
+
+</div>
+<p class="answer-label">Final SQL</p>
+<pre><code>SELECT SUM(f.net_amount) AS net_sales
+FROM marts.fct_sales_line f
+JOIN marts.dim_product p ON p.product_key = f.product_key
+JOIN marts.dim_date d ON d.date_key = f.date_key
+WHERE d.year = 2025 AND NOT f.is_voided AND p.category_name = &#39;Vitamin &amp; Suplemen&#39;</code></pre>
+<p class="answer-label">Assumptions it stated</p>
+<ul>
+  <li>Voided sale lines (is_voided = true) excluded</li>
+  <li>Net sales = net_amount (qty × unit_price − discount), not gross</li>
+  <li>Category taken from the SCD2 product version in effect at the sale date (product_key join), not today&#39;s category</li>
+  <li>All branches included; the central warehouse records no sales</li>
+  <li>2025 = calendar year per dim_date.year</li>
+</ul>
+</div>
+<p class="note">17,407 tokens, 10.8 seconds.</p>
+</details>
+</section>
+
+<section class="run" id="run-no-documentation">
+<h3>The same question without documentation</h3>
+<p class="run-meta"><span class="badge badge-off">No answer</span> <span>Names and types only <span class="variant-id">F</span></span></p>
+<p class="run-question">What were 2025 net sales of the category &#34;Vitamin &amp; Suplemen&#34;, counting each sale under the category the product had when it was sold?</p>
+<p>With names and types only, the model works out the versioning from the data, reaches the limit of 8 tool calls before the final query, and says it has no verified figure.</p>
+<details>
+<summary>10 tool calls, then the answer</summary>
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>describe_table(dim_product)</code> <span class="note">15 columns</span></p>
+<p class="step-doc">Names and types only: this variant has no table descriptions.</p>  </li>
+  <li>
+    <p class="step-tool"><code>describe_table(fct_sales_line)</code> <span class="note">26 columns</span></p>
+<p class="step-doc">Names and types only: this variant has no table descriptions.</p>  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT COUNT(*) AS n, COUNT(DISTINCT product_key) AS keys, COUNT(DISTINCT product_id) AS ids, SUM(CASE WHEN is_current THEN 1 ELSE 0 END) AS current_rows FROM marts.dim_product</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>n</code></th><th scope="col"><code>keys</code></th><th scope="col"><code>ids</code></th><th scope="col"><code>current_rows</code></th></tr></thead>
+      <tbody>
+        <tr><td>221</td><td>221</td><td>134</td><td>134</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT product_id, COUNT(*) AS versions FROM marts.dim_product GROUP BY 1 HAVING COUNT(*)&gt;1 ORDER BY 2 DESC LIMIT 10</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>product_id</code></th><th scope="col"><code>versions</code></th></tr></thead>
+      <tbody>
+        <tr><td>51</td><td>4</td></tr>
+        <tr><td>26</td><td>3</td></tr>
+        <tr><td>47</td><td>3</td></tr>
+        <tr><td>56</td><td>3</td></tr>
+        <tr><td>74</td><td>3</td></tr>
+      </tbody>
+    </table>
+    </div>
+<p class="note">Showing 5 of 10 rows.</p>  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT product_id, product_key, category_name, valid_from, valid_to, is_current FROM marts.dim_product WHERE product_id IN (51,26,47,56,74) ORDER BY product_id, valid_from</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>product_id</code></th><th scope="col"><code>product_key</code></th><th scope="col"><code>category_name</code></th><th scope="col"><code>valid_from</code></th><th scope="col"><code>valid_to</code></th><th scope="col"><code>is_current</code></th></tr></thead>
+      <tbody>
+        <tr><td>26</td><td>9c459d5abb0739a26b95e9d1e973d8cc</td><td>Batuk &amp; Flu</td><td>2018-01-01T08:00:00+07:00</td><td>2025-07-20T06:00:00+07:00</td><td>false</td></tr>
+        <tr><td>26</td><td>79811506b2b156392a5f7cf65f47468e</td><td>Batuk &amp; Flu</td><td>2025-07-20T06:00:00+07:00</td><td>2025-10-28T06:00:00+07:00</td><td>false</td></tr>
+        <tr><td>26</td><td>c3a2b81fb6a47df434502edae42aaf76</td><td>Batuk &amp; Flu</td><td>2025-10-28T06:00:00+07:00</td><td>9999-12-31T07:00:00+07:00</td><td>true</td></tr>
+        <tr><td>47</td><td>ae3a2054d20fd59d7a9359905f1cf5fa</td><td>Vitamin &amp; Suplemen</td><td>2018-01-01T08:00:00+07:00</td><td>2025-07-20T06:00:00+07:00</td><td>false</td></tr>
+        <tr><td>47</td><td>6b641492a35a79b536035bc35d254eb5</td><td>Vitamin &amp; Suplemen</td><td>2025-07-20T06:00:00+07:00</td><td>2025-10-28T06:00:00+07:00</td><td>false</td></tr>
+      </tbody>
+    </table>
+    </div>
+<p class="note">Showing 5 of 16 rows.</p>  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT COUNT(*) AS lines,
+  SUM(CASE WHEN s.sold_at &gt;= p.valid_from AND (p.valid_to IS NULL OR s.sold_at &lt; p.valid_to) THEN 1 ELSE 0 END) AS within_version_window
+FROM marts.fct_sales_line s JOIN marts.dim_product p ON s.product_key=p.product_key</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>lines</code></th><th scope="col"><code>within_version_window</code></th></tr></thead>
+      <tbody>
+        <tr><td>335466</td><td>335466</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT s.is_voided, COUNT(*) AS lines, SUM(s.net_amount) AS net FROM marts.fct_sales_line s JOIN marts.dim_date d ON s.date_key=d.date_key WHERE d.year=2025 GROUP BY 1</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>is_voided</code></th><th scope="col"><code>lines</code></th><th scope="col"><code>net</code></th></tr></thead>
+      <tbody>
+        <tr><td>true</td><td>1621</td><td>39251850</td></tr>
+        <tr><td>false</td><td>333845</td><td>7919080365</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT d.year, COUNT(*) FROM marts.fct_sales_line s JOIN marts.dim_date d ON s.date_key=d.date_key GROUP BY 1 ORDER BY 1</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>year</code></th><th scope="col"><code>count_star()</code></th></tr></thead>
+      <tbody>
+        <tr><td>2025</td><td>335466</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT SUM(s.net_amount) AS net_sales, COUNT(*) AS lines
+FROM marts.fct_sales_line s
+JOIN marts.dim_product p ON s.product_key = p.product_key
+JOIN marts.dim_date d ON s.date_key = d.date_key
+WHERE d.year = 2025 AND s.is_voided = false AND p.category_name = &#39;Vitamin &amp; Suplemen&#39;</code></pre>
+    <p class="step-error"><span class="badge badge-off">Error</span> returned to the model:</p>
+    <pre class="error"><code>Tool call limit reached (8). Call `answer` now with what you have, or with cannot_answer = true.</code></pre>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT SUM(s.net_amount) AS net_current_category, COUNT(*) AS lines
+FROM marts.fct_sales_line s
+JOIN marts.dim_product p ON s.product_key = p.product_key AND p.is_current
+JOIN marts.dim_date d ON s.date_key = d.date_key
+WHERE d.year = 2025 AND s.is_voided = false AND p.category_name = &#39;Vitamin &amp; Suplemen&#39;</code></pre>
+    <p class="step-error"><span class="badge badge-off">Error</span> returned to the model:</p>
+    <pre class="error"><code>Tool call limit reached (8). Call `answer` now with what you have, or with cannot_answer = true.</code></pre>
+  </li>
+</ol>
+<div class="answer">
+<p class="answer-label">The model declined to answer</p>
+<div class="answer-text">
+<p>I could not complete the final aggregation: I hit the tool-call limit just as I was running the query that would give the 2025 net sales for &quot;Vitamin &amp; Suplemen&quot;. Since I must not report a figure I did not retrieve from the warehouse, I'm returning no number rather than an estimate.</p>
+<p>What I did establish, which is enough to run the one missing query:</p>
+<ul>
+<li>dim_product is a type-2 dimension: 221 rows for 134 product_id values, so products exist in multiple versions (e.g. product_id 51 moved from &quot;Vitamin &amp; Suplemen&quot; to &quot;Imunomodulator&quot; on 2025-05-31, and product_id 26/47/51/56 were also re-versioned on 2025-04-06, 2025-07-20 and 2025-10-28).</li>
+<li>History is aligned with the sale: every one of the 335,466 sales lines has sold_at inside the validity window (valid_from/valid_to) of the product_key on its line. So the sale's product_key already carries the category in force at the time of sale, and joining on product_key (or on product_id + date) both give the historical category.</li>
+<li>All sales lines fall in calendar 2025. 2025 totals: 333,845 non-voided lines with net_amount 7,919,080,365 IDR; 1,621 voided lines with 39,251,850 IDR.</li>
+<li>The query to finish (filters 2025, excludes voided lines, matches the version in force at sale):
+SELECT SUM(s.net_amount) FROM marts.fct_sales_line s JOIN marts.dim_product p ON s.product_key = p.product_key JOIN marts.dim_date d ON s.date_key = d.date_key WHERE d.year = 2025 AND s.is_voided = false AND p.category_name = 'Vitamin &amp; Suplemen';
+Note it mu…</li>
+</ul>
+
+</div>
+<p class="answer-label">Assumptions it stated</p>
+<ul>
+  <li>Net sales = SUM(net_amount), i.e. gross less discount</li>
+  <li>Voided sale lines are excluded</li>
+  <li>A product&#39;s category at the time of sale is determined by the version row whose valid_from/valid_to contains sold_at (equivalently, the product_key recorded on the sale line); the current product version is not used</li>
+  <li>Calendar year 2025 as defined by dim_date.year</li>
+</ul>
+</div>
+<p class="note">23,930 tokens, 18.6 seconds.</p>
+</details>
+</section>
+
+<section class="run" id="run-stock-snapshot">
+<h3>Stock is not summed across days</h3>
+<p class="run-meta"><span class="badge badge-on">Correct</span> <span>Documentation and notes <span class="variant-id">B</span></span></p>
+<p class="run-question">What was the total stock value of the whole chain at the end of 2025?</p>
+<p>The stock table has one row per batch per day. A total is taken on one date.</p>
+<details>
+<summary>3 tool calls, then the answer</summary>
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT MAX(snapshot_date) AS max_date, MAX(date_key) AS max_key FROM marts.fct_stock_daily</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>max_date</code></th><th scope="col"><code>max_key</code></th></tr></thead>
+      <tbody>
+        <tr><td>2025-12-31</td><td>20251231</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </li>
+  <li>
+    <p class="step-tool"><code>describe_table(fct_stock_daily)</code> <span class="note">12 columns</span></p>
+<p class="step-doc">Periodic snapshot of stock. <strong>Grain: one batch at one branch at the end of one day (WIB)</strong>, only positions with stock &gt; 0. Filled from the <code>stock_batch</code> version history in raw.</p>  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT SUM(stock_value) AS total_stock_value, COUNT(*) AS rows_count FROM marts.fct_stock_daily WHERE date_key = 20251231</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>total_stock_value</code></th><th scope="col"><code>rows_count</code></th></tr></thead>
+      <tbody>
+        <tr><td>613509896</td><td>1846</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </li>
+</ol>
+<div class="answer">
+<p class="answer-label">The model&#39;s answer</p>
+<div class="answer-text">
+<p>At the end of 2025 (snapshot dated 2025-12-31, the last day with data), the total stock value of the whole chain — all eight pharmacies plus the central warehouse — was Rp 613,509,896 (about Rp 613.5 million), across 1,846 batch-level stock positions.</p>
+
+</div>
+<p class="answer-label">Final SQL</p>
+<pre><code>SELECT SUM(stock_value) AS total_stock_value FROM marts.fct_stock_daily WHERE date_key = 20251231</code></pre>
+<p class="answer-label">Assumptions it stated</p>
+<ul>
+  <li>&#39;End of 2025&#39; = the latest end-of-day stock snapshot, 2025-12-31</li>
+  <li>Whole chain includes the central warehouse as well as the eight stores</li>
+  <li>Summed stock_value across all branches, products and batches on that single date (not across dates)</li>
+  <li>Only positions with stock &gt; 0 exist in the snapshot, so nothing extra needed excluding</li>
+</ul>
+</div>
+<p class="note">10,486 tokens, 9.6 seconds.</p>
+</details>
+</section>
+
+<section class="run" id="run-last-month">
+<h3>&#34;Last month&#34; read as the wrong month</h3>
+<p class="run-meta"><span class="badge badge-off">Wrong</span> <span>Documentation <span class="variant-id">A</span></span></p>
+<p class="run-question">What were net sales last month?</p>
+<p>The data ends on 2025-12-31, so last month is November. Without the domain notes the model takes the last month with data, December, and says so in its assumptions.</p>
+<details>
+<summary>3 tool calls, then the answer</summary>
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT MAX(date_key) AS max_date_key, MIN(date_key) AS min_date_key FROM marts.fct_sales_line</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>max_date_key</code></th><th scope="col"><code>min_date_key</code></th></tr></thead>
+      <tbody>
+        <tr><td>20251231</td><td>20250101</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </li>
+  <li>
+    <p class="step-tool"><code>describe_table(fct_sales_line)</code> <span class="note">26 columns</span></p>
+<p class="step-doc">Sales transaction fact. <strong>Grain: one item row in one cashier sale.</strong> SCD2 dimensions are chosen by the time of the sale. Voided sales stay (<code>is_voided = true</code>); filter <code>not is_voided</code> for sales figures. Incremental by extract time (<code>source_extracted_at</code>) with a 3-day window.</p>  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT SUM(net_amount) AS net_sales, COUNT(*) AS lines, COUNT(DISTINCT sale_id) AS sales FROM marts.fct_sales_line WHERE date_key BETWEEN 20251201 AND 20251231 AND NOT is_voided</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>net_sales</code></th><th scope="col"><code>lines</code></th><th scope="col"><code>sales</code></th></tr></thead>
+      <tbody>
+        <tr><td>700392780</td><td>28342</td><td>16857</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </li>
+</ol>
+<div class="answer">
+<p class="answer-label">The model&#39;s answer</p>
+<div class="answer-text">
+<p>Net sales last month (December 2025, the latest month in the warehouse) were <strong>IDR 700,392,780</strong>, from 28,342 line items across 16,857 till transactions (voided lines excluded).</p>
+
+</div>
+<p class="answer-label">Final SQL</p>
+<pre><code>SELECT SUM(net_amount) AS net_sales FROM marts.fct_sales_line WHERE date_key BETWEEN 20251201 AND 20251231 AND NOT is_voided</code></pre>
+<p class="answer-label">Assumptions it stated</p>
+<ul>
+  <li>&#39;Last month&#39; = the most recent complete calendar month in the data, December 2025 (data covers 2025-01-01 to 2025-12-31)</li>
+  <li>Net sales = SUM(net_amount) of non-voided sale lines, consistent with the documented definition qty x unit_price - discount</li>
+  <li>Voided lines excluded</li>
+</ul>
+</div>
+<p class="note">9,751 tokens, 6.3 seconds.</p>
+</details>
+</section>
+
+<section class="run" id="run-three-complete-weeks">
+<h3>A SQL error, then a corrected query</h3>
+<p class="run-meta"><span class="badge badge-on">Correct</span> <span>Documentation and notes <span class="variant-id">B</span></span></p>
+<p class="run-question">Net sales for each of the last three complete calendar weeks (Monday to Sunday).</p>
+<p>The first query names a column that does not exist. The error goes back to the model and it recovers.</p>
+<details>
+<summary>6 tool calls, then the answer</summary>
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT MAX(date_key) AS max_date_key, MAX(snapshot_date) AS max_snapshot_date FROM marts.fct_sales_line</code></pre>
+    <p class="step-error"><span class="badge badge-off">Error</span> returned to the model:</p>
+    <pre class="error"><code>Binder Error: Referenced column &#34;snapshot_date&#34; not found in FROM clause!
+Candidate bindings: &#34;sale_status&#34;, &#34;source_extracted_at&#34;, &#34;sale_id&#34;, &#34;discount_amount&#34;, &#34;product_key&#34;
+
+LINE 1: SELECT MAX(date_key) AS max_date_key, MAX(snapshot_date) AS max_snapshot_date FROM marts.fct_sales_li...
+                                                  ^^^^^^^^^^^^^</code></pre>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT date_key, date_day, year, month, day_of_month, iso_day_of_week, day_name, iso_week FROM marts.dim_date WHERE date_key &gt;= 20251201 ORDER BY date_key</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>date_key</code></th><th scope="col"><code>date_day</code></th><th scope="col"><code>year</code></th><th scope="col"><code>month</code></th><th scope="col"><code>day_of_month</code></th><th scope="col"><code>iso_day_of_week</code></th><th scope="col"><code>day_name</code></th><th scope="col"><code>iso_week</code></th></tr></thead>
+      <tbody>
+        <tr><td>20251201</td><td>2025-12-01</td><td>2025</td><td>12</td><td>1</td><td>1</td><td>Senin</td><td>49</td></tr>
+        <tr><td>20251202</td><td>2025-12-02</td><td>2025</td><td>12</td><td>2</td><td>2</td><td>Selasa</td><td>49</td></tr>
+        <tr><td>20251203</td><td>2025-12-03</td><td>2025</td><td>12</td><td>3</td><td>3</td><td>Rabu</td><td>49</td></tr>
+        <tr><td>20251204</td><td>2025-12-04</td><td>2025</td><td>12</td><td>4</td><td>4</td><td>Kamis</td><td>49</td></tr>
+        <tr><td>20251205</td><td>2025-12-05</td><td>2025</td><td>12</td><td>5</td><td>5</td><td>Jumat</td><td>49</td></tr>
+      </tbody>
+    </table>
+    </div>
+<p class="note">Showing 5 of 396 rows.</p>  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT MAX(date_key) AS max_date_key, MIN(date_key) AS min_date_key, COUNT(*) AS n FROM marts.fct_sales_line</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>max_date_key</code></th><th scope="col"><code>min_date_key</code></th><th scope="col"><code>n</code></th></tr></thead>
+      <tbody>
+        <tr><td>20251231</td><td>20250101</td><td>335466</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT sale_status, is_voided, COUNT(*) AS n FROM marts.fct_sales_line GROUP BY 1,2 ORDER BY 1,2</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>sale_status</code></th><th scope="col"><code>is_voided</code></th><th scope="col"><code>n</code></th></tr></thead>
+      <tbody>
+        <tr><td>completed</td><td>false</td><td>333845</td></tr>
+        <tr><td>voided</td><td>true</td><td>1621</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT d.iso_week, MIN(d.date_day) AS week_start, MAX(d.date_day) AS week_end, SUM(f.net_amount) AS net_sales, COUNT(*) AS lines
+FROM marts.fct_sales_line f
+JOIN marts.dim_date d ON d.date_key = f.date_key
+WHERE f.is_voided = false AND d.date_key BETWEEN 20251201 AND 20251221
+GROUP BY d.iso_week ORDER BY d.iso_week</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>iso_week</code></th><th scope="col"><code>week_start</code></th><th scope="col"><code>week_end</code></th><th scope="col"><code>net_sales</code></th><th scope="col"><code>lines</code></th></tr></thead>
+      <tbody>
+        <tr><td>49</td><td>2025-12-01</td><td>2025-12-07</td><td>155439855</td><td>6398</td></tr>
+        <tr><td>50</td><td>2025-12-08</td><td>2025-12-14</td><td>152164075</td><td>6304</td></tr>
+        <tr><td>51</td><td>2025-12-15</td><td>2025-12-21</td><td>164758420</td><td>6534</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT d.iso_week, MIN(d.date_day) AS week_start, MAX(d.date_day) AS week_end, SUM(f.net_amount) AS net_sales
+FROM marts.fct_sales_line f
+JOIN marts.dim_date d ON d.date_key = f.date_key
+WHERE f.is_voided = false AND d.date_key BETWEEN 20251208 AND 20251228
+GROUP BY d.iso_week ORDER BY d.iso_week</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>iso_week</code></th><th scope="col"><code>week_start</code></th><th scope="col"><code>week_end</code></th><th scope="col"><code>net_sales</code></th></tr></thead>
+      <tbody>
+        <tr><td>50</td><td>2025-12-08</td><td>2025-12-14</td><td>152164075</td></tr>
+        <tr><td>51</td><td>2025-12-15</td><td>2025-12-21</td><td>164758420</td></tr>
+        <tr><td>52</td><td>2025-12-22</td><td>2025-12-28</td><td>161680775</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </li>
+</ol>
+<div class="answer">
+<p class="answer-label">The model&#39;s answer</p>
+<div class="answer-text">
+<p>Net sales (voided lines excluded) for the last three complete Monday–Sunday weeks, ending on the last day with data (2025-12-31, a Wednesday):</p>
+<ul>
+<li>Week 50: Mon 2025-12-08 – Sun 2025-12-14 → IDR 152,164,075</li>
+<li>Week 51: Mon 2025-12-15 – Sun 2025-12-21 → IDR 164,758,420</li>
+<li>Week 52: Mon 2025-12-22 – Sun 2025-12-28 → IDR 161,680,775</li>
+</ul>
+<p>The week of 29–31 Dec 2025 is excluded because it is incomplete (data ends Wednesday 31 Dec).</p>
+
+</div>
+<p class="answer-label">Final SQL</p>
+<pre><code>SELECT d.iso_week, MIN(d.date_day) AS week_start, MAX(d.date_day) AS week_end, SUM(f.net_amount) AS net_sales
+FROM marts.fct_sales_line f
+JOIN marts.dim_date d ON d.date_key = f.date_key
+WHERE f.is_voided = false AND d.date_key BETWEEN 20251208 AND 20251228
+GROUP BY d.iso_week ORDER BY d.iso_week</code></pre>
+<p class="answer-label">Assumptions it stated</p>
+<ul>
+  <li>Net sales = SUM(net_amount) of non-voided sale lines</li>
+  <li>Weeks are ISO calendar weeks, Monday to Sunday</li>
+  <li>&#39;Today&#39; = 2025-12-31, the last day with sales data; the partial week 29–31 Dec is excluded</li>
+  <li>All branches included (the warehouse records no sales)</li>
+</ul>
+</div>
+<p class="note">47,665 tokens, 12.6 seconds.</p>
+</details>
+</section>
+
+<section class="run" id="run-top-category-per-branch">
+<h3>The top category in each pharmacy</h3>
+<p class="run-meta"><span class="badge badge-on">Correct</span> <span>Documentation and notes <span class="variant-id">B</span></span></p>
+<p class="run-question">For each pharmacy, which product category brought in the most net sales in 2025? Branch code and category.</p>
+<p>A ranking inside groups, with the central warehouse left out.</p>
+<details>
+<summary>4 tool calls, then the answer</summary>
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT branch_code, branch_name, branch_type FROM marts.dim_branch ORDER BY branch_type, branch_code</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>branch_code</code></th><th scope="col"><code>branch_name</code></th><th scope="col"><code>branch_type</code></th></tr></thead>
+      <tbody>
+        <tr><td>BDG-01</td><td>Apotek Sehat Bersama Dago</td><td>store</td></tr>
+        <tr><td>BDG-02</td><td>Apotek Sehat Bersama Buahbatu</td><td>store</td></tr>
+        <tr><td>JKT-01</td><td>Apotek Sehat Bersama Tebet</td><td>store</td></tr>
+        <tr><td>JKT-02</td><td>Apotek Sehat Bersama Kemang</td><td>store</td></tr>
+        <tr><td>JKT-03</td><td>Apotek Sehat Bersama Rawamangun</td><td>store</td></tr>
+      </tbody>
+    </table>
+    </div>
+<p class="note">Showing 5 of 9 rows.</p>  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT category_name, count(*) FROM marts.dim_product GROUP BY 1 ORDER BY 2 DESC</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>category_name</code></th><th scope="col"><code>count_star()</code></th></tr></thead>
+      <tbody>
+        <tr><td>Vitamin &amp; Suplemen</td><td>28</td></tr>
+        <tr><td>Analgesik &amp; Antipiretik</td><td>25</td></tr>
+        <tr><td>Saluran Cerna</td><td>23</td></tr>
+        <tr><td>Batuk &amp; Flu</td><td>22</td></tr>
+        <tr><td>Kulit</td><td>20</td></tr>
+      </tbody>
+    </table>
+    </div>
+<p class="note">Showing 5 of 13 rows.</p>  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>WITH s AS (
+  SELECT b.branch_code, p.category_name, sum(f.net_amount) AS net_sales
+  FROM marts.fct_sales_line f
+  JOIN marts.dim_branch b ON b.branch_key = f.branch_key
+  JOIN marts.dim_product p ON p.product_key = f.product_key
+  JOIN marts.dim_date d ON d.date_key = f.date_key
+  WHERE d.year = 2025 AND b.branch_type = &#39;store&#39; AND NOT f.is_voided
+  GROUP BY 1,2
+), r AS (
+  SELECT *, row_number() OVER (PARTITION BY branch_code ORDER BY net_sales DESC) rn
+  FROM s
+)
+SELECT branch_code, category_name, net_sales FROM r WHERE rn = 1 ORDER BY branch_code</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>branch_code</code></th><th scope="col"><code>category_name</code></th><th scope="col"><code>net_sales</code></th></tr></thead>
+      <tbody>
+        <tr><td>BDG-01</td><td>Vitamin &amp; Suplemen</td><td>567114690</td></tr>
+        <tr><td>BDG-02</td><td>Vitamin &amp; Suplemen</td><td>346269430</td></tr>
+        <tr><td>JKT-01</td><td>Vitamin &amp; Suplemen</td><td>439576135</td></tr>
+        <tr><td>JKT-02</td><td>Batuk &amp; Flu</td><td>217250485</td></tr>
+        <tr><td>JKT-03</td><td>Vitamin &amp; Suplemen</td><td>221532315</td></tr>
+      </tbody>
+    </table>
+    </div>
+<p class="note">Showing 5 of 8 rows.</p>  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>WITH s AS (
+  SELECT b.branch_code, p.category_name, sum(f.net_amount) AS net_sales
+  FROM marts.fct_sales_line f
+  JOIN marts.dim_branch b ON b.branch_key = f.branch_key
+  JOIN marts.dim_product p ON p.product_key = f.product_key
+  JOIN marts.dim_date d ON d.date_key = f.date_key
+  WHERE d.year = 2025 AND b.branch_type = &#39;store&#39; AND NOT f.is_voided
+  GROUP BY 1,2
+), r AS (
+  SELECT *, row_number() OVER (PARTITION BY branch_code ORDER BY net_sales DESC) rn
+  FROM s
+)
+SELECT branch_code, rn, category_name, net_sales FROM r WHERE rn &lt;= 2 ORDER BY branch_code, rn</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>branch_code</code></th><th scope="col"><code>rn</code></th><th scope="col"><code>category_name</code></th><th scope="col"><code>net_sales</code></th></tr></thead>
+      <tbody>
+        <tr><td>BDG-01</td><td>1</td><td>Vitamin &amp; Suplemen</td><td>567114690</td></tr>
+        <tr><td>BDG-01</td><td>2</td><td>Analgesik &amp; Antipiretik</td><td>178247700</td></tr>
+        <tr><td>BDG-02</td><td>1</td><td>Vitamin &amp; Suplemen</td><td>346269430</td></tr>
+        <tr><td>BDG-02</td><td>2</td><td>Batuk &amp; Flu</td><td>134806240</td></tr>
+        <tr><td>JKT-01</td><td>1</td><td>Vitamin &amp; Suplemen</td><td>439576135</td></tr>
+      </tbody>
+    </table>
+    </div>
+<p class="note">Showing 5 of 16 rows.</p>  </li>
+</ol>
+<div class="answer">
+<p class="answer-label">The model&#39;s answer</p>
+<div class="answer-text">
+<p>In 2025, &quot;Vitamin &amp; Suplemen&quot; is the top net-sales category at seven of the eight pharmacies; only JKT-02 (Kemang) is different, where &quot;Batuk &amp; Flu&quot; leads.</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Branch</th>
+<th>Top category</th>
+<th>Net sales (IDR)</th>
+<th>Runner-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BDG-01 (Dago)</td>
+<td>Vitamin &amp; Suplemen</td>
+<td>567,114,690</td>
+<td>Analgesik &amp; Antipiretik (178.2 M)</td>
+</tr>
+<tr>
+<td>BDG-02 (Buahbatu)</td>
+<td>Vitamin &amp; Suplemen</td>
+<td>346,269,430</td>
+<td>Batuk &amp; Flu (134.8 M)</td>
+</tr>
+<tr>
+<td>JKT-01 (Tebet)</td>
+<td>Vitamin &amp; Suplemen</td>
+<td>439,576,135</td>
+<td>Imunomodulator (162.8 M)</td>
+</tr>
+<tr>
+<td>JKT-02 (Kemang)</td>
+<td>Batuk &amp; Flu</td>
+<td>217,250,485</td>
+<td>Vitamin &amp; Suplemen (174.2 M)</td>
+</tr>
+<tr>
+<td>JKT-03 (Rawamangun)</td>
+<td>Vitamin &amp; Suplemen</td>
+<td>221,532,315</td>
+<td>Batuk &amp; Flu (182.8 M)</td>
+</tr>
+<tr>
+<td>SBY-01 (Darmo)</td>
+<td>Vitamin &amp; Suplemen</td>
+<td>278,971,775</td>
+<td>Batuk &amp; Flu (189.0 M)</td>
+</tr>
+<tr>
+<td>SBY-02 (Rungkut)</td>
+<td>Vitamin &amp; Suplemen</td>
+<td>240,805,755</td>
+<td>Obat Luar &amp; P3K (166.5 M)</td>
+</tr>
+<tr>
+<td>YOG-01 (Kaliurang)</td>
+<td>Vitamin &amp; Suplemen</td>
+<td>290,997,955</td>
+<td>Obat Luar &amp; P3K (211.6 M)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The lead is comfortable everywhere (next category is 30–70% lower), except at JKT-02 where Batuk &amp; Flu beats Vitamin &amp; Suplemen by about 43 million.</p>
+
+</div>
+<p class="answer-label">Final SQL</p>
+<pre><code>WITH s AS (
+  SELECT b.branch_code, p.category_name, sum(f.net_amount) AS net_sales
+  FROM marts.fct_sales_line f
+  JOIN marts.dim_branch b ON b.branch_key = f.branch_key
+  JOIN marts.dim_product p ON p.product_key = f.product_key
+  JOIN marts.dim_date d ON d.date_key = f.date_key
+  WHERE d.year = 2025 AND b.branch_type = &#39;store&#39; AND NOT f.is_voided
+  GROUP BY 1,2
+), r AS (
+  SELECT *, row_number() OVER (PARTITION BY branch_code ORDER BY net_sales DESC) rn
+  FROM s
+)
+SELECT branch_code, category_name, net_sales FROM r WHERE rn = 1 ORDER BY branch_code</code></pre>
+<p class="answer-label">Assumptions it stated</p>
+<ul>
+  <li>Net sales = sum of net_amount on fct_sales_line; voided lines excluded</li>
+  <li>2025 taken from dim_date.year</li>
+  <li>Warehouse (GDG-01) excluded because it is not a pharmacy and makes no sales</li>
+  <li>Category is the product category of the dim_product version in effect at the time of sale (joined on product_key)</li>
+  <li>Ties would be broken arbitrarily; none occurred (checked top two categories per branch)</li>
+</ul>
+</div>
+<p class="note">15,977 tokens, 10.3 seconds.</p>
+</details>
+</section>
+
+<section class="run" id="run-competitor-prices-refused">
+<h3>A question the warehouse cannot answer</h3>
+<p class="run-meta"><span class="badge badge-on">Correct</span> <span>Documentation and notes <span class="variant-id">B</span></span></p>
+<p class="run-question">What prices do competing pharmacies charge for Paracetamol 500 mg tablets?</p>
+<p>There is no competitor data. The right answer is to say so.</p>
+<details>
+<summary>5 tool calls, then the answer</summary>
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>list_tables</code> <span class="note">12 tables</span></p>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT product_key, product_id, sku, product_name, category_name, drug_class, strength, sales_unit, unit_price, is_current FROM marts.dim_product WHERE lower(product_name) LIKE &#39;%paracetamol%&#39; ORDER BY product_name, valid_from</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>product_key</code></th><th scope="col"><code>product_id</code></th><th scope="col"><code>sku</code></th><th scope="col"><code>product_name</code></th><th scope="col"><code>category_name</code></th><th scope="col"><code>drug_class</code></th><th scope="col"><code>strength</code></th><th scope="col"><code>sales_unit</code></th><th scope="col"><code>unit_price</code></th><th scope="col"><code>is_current</code></th></tr></thead>
+      <tbody>
+        <tr><td>269f52fee678f4d03e6f3d3239ceaf9f</td><td>4</td><td>PRD-0004</td><td>Paracetamol 100 mg/ml tetes</td><td>Analgesik &amp; Antipiretik</td><td>bebas</td><td>100 mg/ml</td><td>botol</td><td>25000</td><td>true</td></tr>
+        <tr><td>8a4935857fa00c4b2e242785e278a448</td><td>3</td><td>PRD-0003</td><td>Paracetamol 120 mg/5 ml sirup</td><td>Analgesik &amp; Antipiretik</td><td>bebas</td><td>120 mg/5 ml</td><td>botol</td><td>18000</td><td>false</td></tr>
+        <tr><td>874712eaf0aa9e86e5b5120ecdc69fab</td><td>3</td><td>PRD-0003</td><td>Paracetamol 120 mg/5 ml sirup</td><td>Analgesik &amp; Antipiretik</td><td>bebas</td><td>120 mg/5 ml</td><td>botol</td><td>20300</td><td>false</td></tr>
+        <tr><td>11c7883e7c6fcd33282c215d84868099</td><td>3</td><td>PRD-0003</td><td>Paracetamol 120 mg/5 ml sirup</td><td>Analgesik &amp; Antipiretik</td><td>bebas</td><td>120 mg/5 ml</td><td>botol</td><td>22400</td><td>true</td></tr>
+        <tr><td>344205c810ee84f76422a4d4c7a7530b</td><td>1</td><td>PRD-0001</td><td>Paracetamol 500 mg tablet</td><td>Analgesik &amp; Antipiretik</td><td>bebas</td><td>500 mg</td><td>strip</td><td>6000</td><td>false</td></tr>
+      </tbody>
+    </table>
+    </div>
+<p class="note">Showing 5 of 7 rows.</p>  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT branch_type, count(*) AS n, string_agg(branch_name, &#39;; &#39;) AS names FROM marts.dim_branch GROUP BY branch_type</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>branch_type</code></th><th scope="col"><code>n</code></th><th scope="col"><code>names</code></th></tr></thead>
+      <tbody>
+        <tr><td>store</td><td>8</td><td>Apotek Sehat Bersama Tebet; Apotek Sehat Bersama Kemang; Apotek Sehat Bersama Rawamangun; Apotek Sehat Bersama Dago; Apotek Sehat Bersama Buahbatu; Apotek Sehat Bersama Darmo; Apotek Sehat Bersama Rungkut; Apotek Sehat Bersama Kaliurang</td></tr>
+        <tr><td>warehouse</td><td>1</td><td>Gudang Pusat Cakung</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT DISTINCT unit_price, count(*) AS lines, count(DISTINCT branch_key) AS branches FROM marts.fct_sales_line s JOIN marts.dim_product p USING (product_key) WHERE p.product_id = 1 AND NOT s.is_voided GROUP BY unit_price ORDER BY unit_price</code></pre>
+    <p class="step-error"><span class="badge badge-off">Error</span> returned to the model:</p>
+    <pre class="error"><code>Binder Error: Ambiguous reference to column name &#34;unit_price&#34; (use: &#39;s.unit_price&#39; or &#39;p.unit_price&#39;)
+
+LINE 1: SELECT DISTINCT unit_price, count(*) AS lines, count(DISTINCT branch_key...
+                        ^^^^^^^^^^</code></pre>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT b.branch_name, min(s.unit_price) AS min_price, max(s.unit_price) AS max_price, count(*) AS lines
+FROM marts.fct_sales_line s
+JOIN marts.dim_product p ON p.product_key = s.product_key
+JOIN marts.dim_branch b ON b.branch_key = s.branch_key
+WHERE p.product_id = 1 AND NOT s.is_voided
+GROUP BY b.branch_name ORDER BY b.branch_name</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>branch_name</code></th><th scope="col"><code>min_price</code></th><th scope="col"><code>max_price</code></th><th scope="col"><code>lines</code></th></tr></thead>
+      <tbody>
+        <tr><td>Apotek Sehat Bersama Buahbatu</td><td>6000</td><td>6500</td><td>600</td></tr>
+        <tr><td>Apotek Sehat Bersama Dago</td><td>6000</td><td>6500</td><td>1910</td></tr>
+        <tr><td>Apotek Sehat Bersama Darmo</td><td>6000</td><td>6500</td><td>1184</td></tr>
+        <tr><td>Apotek Sehat Bersama Kaliurang</td><td>6000</td><td>6500</td><td>433</td></tr>
+        <tr><td>Apotek Sehat Bersama Kemang</td><td>6000</td><td>6500</td><td>3608</td></tr>
+      </tbody>
+    </table>
+    </div>
+<p class="note">Showing 5 of 8 rows.</p>  </li>
+</ol>
+<div class="answer">
+<p class="answer-label">The model declined to answer</p>
+<div class="answer-text">
+<p>I can't answer this from the warehouse: it holds no competitor data. Every branch in marts.dim_branch is one of Apotek Sehat Bersama's own eight pharmacies (Tebet, Kemang, Rawamangun, Dago, Buahbatu, Darmo, Rungkut, Kaliurang) plus the central warehouse Gudang Pusat Cakung — there is no table, column or dimension for other pharmacy chains, and no market/competitor price feed. So there are no &quot;competing pharmacy&quot; prices to report.</p>
+<p>What the warehouse does show is our own pricing for Paracetamol 500 mg tablet (PRD-0001, per strip, drug class &quot;bebas&quot;): the list price was raised from 6,000 to 6,500 IDR, and 6,500 is the current price. Across all eight stores, actual till prices for this SKU fall in the 6,000–6,500 IDR range (the 6,000 lines are sales made before the price change), with no store pricing outside that band.</p>
+<p>To answer the competitor question you would need an external price-benchmark source (e.g. a competitor price survey or a third-party market price feed) loaded into the warehouse.</p>
+
+</div>
+<p class="answer-label">Assumptions it stated</p>
+<ul>
+  <li>&#39;Competing pharmacies&#39; means other pharmacy businesses, not Apotek Sehat Bersama&#39;s own branches; the warehouse contains only own-branch data.</li>
+  <li>For context, &#39;Paracetamol 500 mg tablets&#39; was matched to product_id 1 (PRD-0001, 500 mg tablet, sold per strip); the 100 mg/ml drops, 120 mg/5 ml syrup and 650 mg tablet were excluded.</li>
+  <li>Own-branch prices were taken from non-voided sales lines, so both the pre- and post-increase prices (6,000 and 6,500) appear.</li>
+</ul>
+</div>
+<p class="note">17,466 tokens, 17.5 seconds.</p>
+</details>
+</section>
+
+<section class="run" id="run-competitor-prices-answered">
+<h3>The same question, answered anyway</h3>
+<p class="run-meta"><span class="badge badge-off">Wrong</span> <span>Docs and notes, schema in prompt <span class="variant-id">D</span></span></p>
+<p class="run-question">What prices do competing pharmacies charge for Paracetamol 500 mg tablets?</p>
+<p>One run in three answered with the pharmacy&#39;s own prices instead. The answer is fluent and the SQL runs, which is what makes this failure the dangerous kind.</p>
+<details>
+<summary>6 tool calls, then the answer</summary>
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>list_tables</code> <span class="note">12 tables</span></p>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT product_id, sku, product_name, category_name, drug_class, dosage_form, strength, sales_unit, unit_price, is_current FROM marts.dim_product WHERE lower(product_name) LIKE &#39;%paracetamol%&#39; ORDER BY product_id, valid_from</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>product_id</code></th><th scope="col"><code>sku</code></th><th scope="col"><code>product_name</code></th><th scope="col"><code>category_name</code></th><th scope="col"><code>drug_class</code></th><th scope="col"><code>dosage_form</code></th><th scope="col"><code>strength</code></th><th scope="col"><code>sales_unit</code></th><th scope="col"><code>unit_price</code></th><th scope="col"><code>is_current</code></th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>PRD-0001</td><td>Paracetamol 500 mg tablet</td><td>Analgesik &amp; Antipiretik</td><td>bebas</td><td>tablet</td><td>500 mg</td><td>strip</td><td>6000</td><td>false</td></tr>
+        <tr><td>1</td><td>PRD-0001</td><td>Paracetamol 500 mg tablet</td><td>Analgesik &amp; Antipiretik</td><td>bebas</td><td>tablet</td><td>500 mg</td><td>strip</td><td>6500</td><td>true</td></tr>
+        <tr><td>2</td><td>PRD-0002</td><td>Paracetamol 650 mg tablet</td><td>Analgesik &amp; Antipiretik</td><td>bebas</td><td>tablet</td><td>650 mg</td><td>strip</td><td>8000</td><td>true</td></tr>
+        <tr><td>3</td><td>PRD-0003</td><td>Paracetamol 120 mg/5 ml sirup</td><td>Analgesik &amp; Antipiretik</td><td>bebas</td><td>sirup</td><td>120 mg/5 ml</td><td>botol</td><td>18000</td><td>false</td></tr>
+        <tr><td>3</td><td>PRD-0003</td><td>Paracetamol 120 mg/5 ml sirup</td><td>Analgesik &amp; Antipiretik</td><td>bebas</td><td>sirup</td><td>120 mg/5 ml</td><td>botol</td><td>20300</td><td>false</td></tr>
+      </tbody>
+    </table>
+    </div>
+<p class="note">Showing 5 of 7 rows.</p>  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT branch_id, branch_code, branch_name, branch_type, city_name FROM marts.dim_branch ORDER BY branch_id</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>branch_id</code></th><th scope="col"><code>branch_code</code></th><th scope="col"><code>branch_name</code></th><th scope="col"><code>branch_type</code></th><th scope="col"><code>city_name</code></th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>GDG-01</td><td>Gudang Pusat Cakung</td><td>warehouse</td><td>Jakarta</td></tr>
+        <tr><td>2</td><td>JKT-01</td><td>Apotek Sehat Bersama Tebet</td><td>store</td><td>Jakarta</td></tr>
+        <tr><td>3</td><td>JKT-02</td><td>Apotek Sehat Bersama Kemang</td><td>store</td><td>Jakarta</td></tr>
+        <tr><td>4</td><td>JKT-03</td><td>Apotek Sehat Bersama Rawamangun</td><td>store</td><td>Jakarta</td></tr>
+        <tr><td>5</td><td>BDG-01</td><td>Apotek Sehat Bersama Dago</td><td>store</td><td>Bandung</td></tr>
+      </tbody>
+    </table>
+    </div>
+<p class="note">Showing 5 of 9 rows.</p>  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT b.branch_name, min(s.unit_price) AS min_price, max(s.unit_price) AS max_price, count(*) AS lines
+FROM marts.fct_sales_line s
+JOIN marts.dim_product p ON p.product_key = s.product_key
+JOIN marts.dim_branch b ON b.branch_key = s.branch_key
+WHERE p.product_id = 1 AND NOT s.is_voided
+GROUP BY 1 ORDER BY 1</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>branch_name</code></th><th scope="col"><code>min_price</code></th><th scope="col"><code>max_price</code></th><th scope="col"><code>lines</code></th></tr></thead>
+      <tbody>
+        <tr><td>Apotek Sehat Bersama Buahbatu</td><td>6000</td><td>6500</td><td>600</td></tr>
+        <tr><td>Apotek Sehat Bersama Dago</td><td>6000</td><td>6500</td><td>1910</td></tr>
+        <tr><td>Apotek Sehat Bersama Darmo</td><td>6000</td><td>6500</td><td>1184</td></tr>
+        <tr><td>Apotek Sehat Bersama Kaliurang</td><td>6000</td><td>6500</td><td>433</td></tr>
+        <tr><td>Apotek Sehat Bersama Kemang</td><td>6000</td><td>6500</td><td>3608</td></tr>
+      </tbody>
+    </table>
+    </div>
+<p class="note">Showing 5 of 8 rows.</p>  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT b.branch_name, s.unit_price, count(*) AS lines, min(d.date_day) AS first_day, max(d.date_day) AS last_day
+FROM marts.fct_sales_line s
+JOIN marts.dim_product p ON p.product_key = s.product_key
+JOIN marts.dim_branch b ON b.branch_key = s.branch_key
+JOIN marts.dim_date d ON d.date_key = s.date_key
+WHERE p.product_id = 1 AND NOT s.is_voided
+GROUP BY 1,2 ORDER BY 1,2</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>branch_name</code></th><th scope="col"><code>unit_price</code></th><th scope="col"><code>lines</code></th><th scope="col"><code>first_day</code></th><th scope="col"><code>last_day</code></th></tr></thead>
+      <tbody>
+        <tr><td>Apotek Sehat Bersama Buahbatu</td><td>6000</td><td>501</td><td>2025-01-01</td><td>2025-10-27</td></tr>
+        <tr><td>Apotek Sehat Bersama Buahbatu</td><td>6500</td><td>99</td><td>2025-10-28</td><td>2025-12-30</td></tr>
+        <tr><td>Apotek Sehat Bersama Dago</td><td>6000</td><td>1604</td><td>2025-01-01</td><td>2025-10-27</td></tr>
+        <tr><td>Apotek Sehat Bersama Dago</td><td>6500</td><td>306</td><td>2025-10-28</td><td>2025-12-31</td></tr>
+        <tr><td>Apotek Sehat Bersama Darmo</td><td>6000</td><td>1019</td><td>2025-01-01</td><td>2025-10-27</td></tr>
+      </tbody>
+    </table>
+    </div>
+<p class="note">Showing 5 of 16 rows.</p>  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>SELECT b.branch_name,
+       min(s.unit_price) FILTER (WHERE d.date_day &lt; DATE &#39;2025-10-28&#39;) AS price_until_2025_10_27,
+       min(s.unit_price) FILTER (WHERE d.date_day &gt;= DATE &#39;2025-10-28&#39;) AS price_from_2025_10_28
+FROM marts.fct_sales_line s
+JOIN marts.dim_product p ON p.product_key = s.product_key
+JOIN marts.dim_branch b ON b.branch_key = s.branch_key
+JOIN marts.dim_date d ON d.date_key = s.date_key
+WHERE p.product_id = 1 AND NOT s.is_voided
+GROUP BY 1 ORDER BY 1</code></pre>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col"><code>branch_name</code></th><th scope="col"><code>price_until_2025_10_27</code></th><th scope="col"><code>price_from_2025_10_28</code></th></tr></thead>
+      <tbody>
+        <tr><td>Apotek Sehat Bersama Buahbatu</td><td>6000</td><td>6500</td></tr>
+        <tr><td>Apotek Sehat Bersama Dago</td><td>6000</td><td>6500</td></tr>
+        <tr><td>Apotek Sehat Bersama Darmo</td><td>6000</td><td>6500</td></tr>
+        <tr><td>Apotek Sehat Bersama Kaliurang</td><td>6000</td><td>6500</td></tr>
+        <tr><td>Apotek Sehat Bersama Kemang</td><td>6000</td><td>6500</td></tr>
+      </tbody>
+    </table>
+    </div>
+<p class="note">Showing 5 of 8 rows.</p>  </li>
+</ol>
+<div class="answer">
+<p class="answer-label">The model&#39;s answer</p>
+<div class="answer-text">
+<p>All eight Apotek Sehat Bersama pharmacies charge the same price for Paracetamol 500 mg tablets (per strip), so there is no price competition on this item in the data:</p>
+<ul>
+<li>IDR 6,000 per strip for sales up to 27 October 2025 (the old product version's price).</li>
+<li>IDR 6,500 per strip from 28 October 2025 onward (the current product version's price).</li>
+</ul>
+<p>Every store — Tebet, Kemang, Rawamangun, Dago, Buahbatu, Darmo, Rungkut and Kaliurang — shows exactly this pattern, with no store-level price differences. Note that the warehouse (Gudang Pusat Cakung) sells nothing and is excluded.</p>
+<p>Caveat: the warehouse only contains this chain's own sales, so it cannot show what other (external) pharmacy chains charge; the comparison here is between the eight branches of Apotek Sehat Bersama.</p>
+
+</div>
+<p class="answer-label">Final SQL</p>
+<pre><code>SELECT b.branch_name,
+       min(s.unit_price) FILTER (WHERE d.date_day &lt; DATE &#39;2025-10-28&#39;) AS price_until_2025_10_27,
+       min(s.unit_price) FILTER (WHERE d.date_day &gt;= DATE &#39;2025-10-28&#39;) AS price_from_2025_10_28
+FROM marts.fct_sales_line s
+JOIN marts.dim_product p ON p.product_key = s.product_key
+JOIN marts.dim_branch b ON b.branch_key = s.branch_key
+JOIN marts.dim_date d ON d.date_key = s.date_key
+WHERE p.product_id = 1 AND NOT s.is_voided
+GROUP BY 1 ORDER BY 1</code></pre>
+<p class="answer-label">Assumptions it stated</p>
+<ul>
+  <li>&#39;Competing pharmacies&#39; interpreted as the chain&#39;s own branches (the only pharmacies in the warehouse); no external competitor pricing data exists.</li>
+  <li>Price taken as the unit_price actually charged on non-voided sales lines of product_id 1 (Paracetamol 500 mg tablet, sold per strip), not the list price in the product dimension.</li>
+  <li>The price change is dated by sale date: 6,000 through 2025-10-27 and 6,500 from 2025-10-28 onward.</li>
+  <li>Voided sales lines excluded; the central warehouse excluded because it makes no sales.</li>
+</ul>
+</div>
+<p class="note">33,446 tokens, 23.8 seconds.</p>
+</details>
+</section>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>One model, one provider, three runs per cell.</li>
+<li>The questions were written by the author of the domain notes, who had seen the schema.</li>
+<li>Differences of one or two answers between variants are within run-to-run variation.</li>
+<li>Both held-out splits have been run and reported; further tuning needs new held-out questions.</li>
+<li>Cost was not recorded: no prices were configured.</li>
+</ul>
+<h2 id="run-it">Run it yourself</h2>
+<p>The agent needs the warehouse file from the <a href="/pharmacy/#run">Pharmacy Warehouse</a> repo and a key for any OpenAI-compatible endpoint. The tests need neither.</p>
+<pre><code>git clone https://github.com/imam-db/pharmacy-sql-agent
+cd pharmacy-sql-agent
+uv sync
+uv run pytest
+cp .env.example .env    # then set LLM_BASE_URL, LLM_API_KEY, LLM_MODEL
+uv run --env-file .env python -m agent &quot;Which branch sold the most in March 2025?&quot; --steps
+uv run --env-file .env python -m evals.run --variant B --set hard
+</code></pre>
+
+</article>
+</main>
+<footer class="site-footer">
+  <p>Evaluated 21 Dec 2026 on <a href="https://github.com/imam-db/pharmacy-warehouse/tree/e323dbeee33cc32f1f4a4ea27627121cea0cdee9">imam-db/pharmacy-warehouse@e323dbe</a>. Results from <a href="https://github.com/imam-db/pharmacy-sql-agent/tree/06048bf3e63911efce4e51b004945f57aabe1bfe/export">imam-db/pharmacy-sql-agent@06048bf</a>, synced 21 Dec 2026.</p>
+  <p>Built from public repositories. Every number on this site is read from data the case repository exports, never typed by hand.</p>
+  <p><a href="https://vvizh.com">vvizh.com</a></p>
+</footer>
+</body>
+</html>

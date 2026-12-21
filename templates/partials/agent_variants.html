@@ -1,0 +1,11 @@
+<div class="table-wrap">
+<table class="data variants">
+  <caption>What each variant gives the model</caption>
+  <thead><tr><th scope="col">Variant</th><th scope="col">Documentation</th><th scope="col">Domain notes</th><th scope="col">Schema</th><th scope="col">What it measures</th></tr></thead>
+  <tbody>
+  {% for v in variants %}
+    <tr><th scope="row">{{ label(v) }} <span class="variant-id">{{ v.name }}</span></th><td>{{ "yes" if v.documentation else "no" }}</td><td>{{ "yes" if v.domain_notes else "no" }}</td><td>{{ "by tool" if v.describe_table else "in the prompt" }}</td><td>{{ v.description }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

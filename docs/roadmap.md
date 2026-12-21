@@ -13,16 +13,16 @@ Technical details: [specs/warehouse-site.md](specs/warehouse-site.md) (§10 work
 
 ## Agent page
 
-Technical details: [specs/agent-page.md](specs/agent-page.md). Depends on [ADR 0005](adr/0005-companion-pages-under-a-case.md) being accepted.
+Technical details: [specs/agent-page.md](specs/agent-page.md). Decision: [ADR 0005](adr/0005-companion-pages-under-a-case.md).
 
 | Step | Scope | Repo | Status |
 | --- | --- | --- | --- |
-| 0 | Spec and ADR 0005 | vvizh-warehouse | Draft, awaiting the owner's review |
-| 1 | Align the version key of `export/agent.json` | pharmacy-sql-agent | Not started |
-| 2 | Schema, loader, references, sync, tests | vvizh-warehouse | Not started |
-| 3 | Templates, chart, page text; links from `/pharmacy/` and the home card | vvizh-warehouse | Not started |
-| 4 | Link preview image, sitemap, review at 360 px and desktop, text review | vvizh-warehouse | Not started |
-| 5 | Merge and deploy | vvizh-warehouse | Not started |
+| 0 | Spec and ADR 0005 | vvizh-warehouse | Done |
+| 1 | Align the version key of `export/agent.json` | pharmacy-sql-agent | Done locally (`06048bf`), not pushed |
+| 2 | Schema, loader, references, sync, tests | vvizh-warehouse | Done on branch `feat/agent-page` |
+| 3 | Templates, chart, page text; links from `/pharmacy/` and the home card | vvizh-warehouse | Done on the branch; text awaits the owner's review |
+| 4 | Link preview image, sitemap, review at 360 px and desktop, text review | vvizh-warehouse | Done on the branch, except the text review |
+| 5 | Merge and deploy | vvizh-warehouse | Not started. Needs the agent repo pushed first, or the source links lead to a 404 |
 | 6 | Portfolio card on vvizh.com | vvizh | Not started |
 
 ## Later work (not scheduled)

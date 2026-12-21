@@ -19,6 +19,9 @@
       </dl>
       <p class="stack">{{ card.case.stack | join(" · ") }}</p>
       <p><a class="more" href="/{{ card.case.slug }}/">Read the case <span aria-hidden="true">→</span></a></p>
+      {% for companion in card.companions %}
+      <p><a class="more" href="{{ companion.path }}">{{ companion.title }} <span aria-hidden="true">→</span></a></p>
+      {% endfor %}
     </li>
   {% endfor %}
   </ul>

@@ -5,7 +5,7 @@
 | [../CHANGELOG.md](../CHANGELOG.md) | **What** changed, per change or PR; newest first |
 | [adr/](adr/README.md) | **Why** big decisions were made |
 | [specs/warehouse-site.md](specs/warehouse-site.md) | Technical details of the site, written before implementation |
-| [specs/agent-page.md](specs/agent-page.md) | The agent page `/pharmacy/agent/`: contract, references, sections, tests (draft) |
+| [specs/agent-page.md](specs/agent-page.md) | The agent page `/pharmacy/agent/`: contract, references, sections, tests |
 | [roadmap.md](roadmap.md) | Plan per phase and its status |
 
 ## Workflow

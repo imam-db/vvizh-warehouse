@@ -1,0 +1,12 @@
+<div class="table-wrap">
+<table class="data variants">
+  <caption>{{ caption }}</caption>
+  <thead><tr><th scope="col">Variant</th><th scope="col" class="num">Correct</th><th scope="col" class="num">Accuracy</th><th scope="col" class="num">Per run</th><th scope="col" class="num">Tool calls</th><th scope="col" class="num">Tokens</th><th scope="col" class="num">Seconds</th></tr></thead>
+  <tbody>
+  {% for c in cells %}
+    <tr><th scope="row">{{ label(variant(c.variant)) }} <span class="variant-id">{{ c.variant }}</span></th><td class="num">{{ c.correct }} of {{ c.answers }}</td><td class="num">{{ c.accuracy_pct | pct(0) }}</td><td class="num">{{ c.correct_per_run | join(", ") }}</td><td class="num">{{ c.mean_tool_calls | num(1) }}</td><td class="num">{{ c.mean_tokens_per_question | int }}</td><td class="num">{{ c.latency_p50_seconds | num(1) }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="note">Tool calls and tokens are means per question, seconds the median per question; correct answers are counted over {{ cells[0].runs }} runs of {{ cells[0].questions }} questions.</p>
