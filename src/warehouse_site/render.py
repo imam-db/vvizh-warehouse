@@ -265,6 +265,32 @@ def agent_cell(value: object) -> str:
     return str(value)
 
 
+LOCAL_ENDPOINT = re.compile(r"^http://(localhost|127\.0\.0\.1)(:\d+)?$")
+
+
+def demo_settings(raw: object, agent: Agent, where: str) -> dict | None:
+    """The live demo's settings from the front matter's [demo] table, checked. None when the page has no demo.
+
+    The form appears only when this table exists, so the page can be published before the service is.
+    """
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise BuildError(f"{where}: front matter 'demo' must be a table")
+    endpoint = str(raw.get("endpoint", "")).rstrip("/")
+    if not (endpoint.startswith("https://") or LOCAL_ENDPOINT.match(endpoint)):
+        raise BuildError(f"{where}: demo.endpoint must be an https:// URL")
+    sitekey = raw.get("turnstile_sitekey")
+    if not isinstance(sitekey, str) or not sitekey:
+        raise BuildError(f"{where}: demo.turnstile_sitekey is missing")
+    max_chars = raw.get("max_question_chars")
+    if not isinstance(max_chars, int) or max_chars <= 0:
+        raise BuildError(f"{where}: demo.max_question_chars must be a positive number")
+    # Example questions are taken from recorded runs: development questions that are already on the page.
+    examples = list(dict.fromkeys(agent.run(run_id)["question"] for run_id in raw.get("examples", [])))
+    return {"endpoint": endpoint, "sitekey": sitekey, "max_chars": max_chars, "examples": examples}
+
+
 def render_agent_body(env: Environment, page: Page) -> Markup:
     """Render cases/<slug>/agent/page.md. HTML blocks are put in after markdown, so SQL keeps its blank lines."""
     agent = page.companion.agent
@@ -321,8 +347,17 @@ def render_agent_body(env: Environment, page: Page) -> Markup:
             open=open,
         )
 
+    demo_config = demo_settings(page.companion.front.get("demo"), agent, where)
+
+    def demo() -> str:
+        if demo_config is None:
+            raise BuildError("demo() needs a [demo] table in the front matter; wrap it in {% if demo_enabled %}")
+        return block("agent_demo", demo=demo_config)
+
     context = {
         **agent_values(agent),
+        "demo": demo,
+        "demo_enabled": demo_config is not None,
         "case": page.case.meta,
         "variants": variants,
         "variant_table": variant_table,

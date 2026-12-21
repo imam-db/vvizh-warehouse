@@ -292,3 +292,79 @@ def test_real_page_shows_every_recorded_run_and_no_typed_numbers(site_root):
     text = re.sub(r"https://\S+", "", text)
     text = re.sub(r"^\d+\. ", "", text, flags=re.M)  # ordered list markers
     assert not re.findall(r"\d+", text), "numbers on the agent page must be references to the data, not typed"
+
+
+# --- the live demo form (ADR 0006) ---
+
+DEMO_FRONT = """
+[demo]
+endpoint = "https://demo.example.dev/"
+turnstile_sitekey = "0xSITEKEY"
+max_question_chars = 300
+examples = ["error-then-rows", "gave-up", "error-then-rows"]
++++"""
+DEMO_PAGE = PAGE.replace(
+    "\n+++\n\n## Results", DEMO_FRONT + "\n\n{% if demo_enabled %}\n{{ demo() }}\n{% endif %}\n\n## Results", 1
+)
+
+
+def agent_html(root: Path) -> str:
+    return (build(root) / "pharmacy" / "agent" / "index.html").read_text(encoding="utf-8")
+
+
+def test_without_demo_settings_the_page_has_no_form_and_no_script(site_root):
+    write_sample(
+        site_root, page=PAGE.replace("## Results", "{% if demo_enabled %}{{ demo() }}{% endif %}\n\n## Results", 1)
+    )
+    page = agent_html(site_root)
+    assert 'id="demo"' not in page and "<script" not in page
+
+
+def test_demo_form_is_rendered_from_the_settings(site_root):
+    write_sample(site_root, page=DEMO_PAGE)
+    page = agent_html(site_root)
+    assert 'id="demo" data-endpoint="https://demo.example.dev" data-sitekey="0xSITEKEY"' in page  # no trailing slash
+    assert 'maxlength="300"' in page
+    assert page.count('<script src="/assets/agent-demo.js" defer></script>') == 1
+    assert "<noscript>" in page
+    # Examples are the questions of recorded runs, each once, escaped.
+    assert page.count('data-demo="example"') == 2
+    assert '<button type="button" data-demo="example">Which branches sold &lt;most&gt; &amp; least?</button>' in page
+    assert (site_root / "site" / "assets" / "agent-demo.js").is_file()
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ('"https://demo.example.dev/"', '"http://demo.example.dev"', "demo.endpoint must be an https:// URL"),
+        ('"https://demo.example.dev/"', '"javascript:alert(1)"', "demo.endpoint must be an https:// URL"),
+        ('turnstile_sitekey = "0xSITEKEY"', 'turnstile_sitekey = ""', "demo.turnstile_sitekey is missing"),
+        (
+            "max_question_chars = 300",
+            'max_question_chars = "many"',
+            "demo.max_question_chars must be a positive number",
+        ),
+        ('"gave-up"', '"no-such-run"', "no-such-run"),
+    ],
+)
+def test_bad_demo_settings_fail_the_build(site_root, old, new, message):
+    write_sample(site_root, page=DEMO_PAGE.replace(old, new))
+    with pytest.raises(BuildError, match=re.escape(message)):
+        build(site_root)
+
+
+def test_a_local_endpoint_is_allowed_for_development(site_root):
+    write_sample(site_root, page=DEMO_PAGE.replace("https://demo.example.dev/", "http://127.0.0.1:8792"))
+    assert 'data-endpoint="http://127.0.0.1:8792"' in agent_html(site_root)
+
+
+def test_demo_without_settings_is_a_build_error(site_root):
+    write_sample(site_root, page=PAGE.replace("## Results", "{{ demo() }}\n\n## Results", 1))
+    with pytest.raises(BuildError, match="needs a \\[demo\\] table"):
+        build(site_root)
+
+
+def test_the_script_never_writes_html():
+    script = (ROOT / "static" / "agent-demo.js").read_text(encoding="utf-8")
+    for unsafe in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
+        assert unsafe not in script

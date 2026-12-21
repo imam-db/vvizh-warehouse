@@ -103,6 +103,16 @@ A model that is told nothing has to find the versioning, the void flag and the g
 
 In the first development runs the agent sometimes found the right figure and then handed in a query that returned something else: a breakdown where one number was asked for, or a rounded value. The scorer was left alone and the instructions for the final SQL were tightened.
 
+{% if demo_enabled %}
+## Ask it yourself {#ask}
+
+The form sends your question to the agent that was measured above: the variant with documentation and domain notes, on the same warehouse. You see each query it runs as it runs, then its answer.
+
+The question goes to a language model provider and is not stored here. Do not type anything private. Each visitor gets a few questions a day, and the demo closes for the day once its budget is spent.
+
+{{ demo() }}
+
+{% endif %}
 ## Recorded runs {#runs}
 
 {{ agent.recorded_runs | length }} runs from the development questions, chosen to show the loop working and failing. Each is a recording: the SQL, the rows and the answer are what the model wrote and saw.

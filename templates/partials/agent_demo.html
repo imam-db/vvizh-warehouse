@@ -1,0 +1,28 @@
+<section class="run demo" id="demo" data-endpoint="{{ demo.endpoint }}" data-sitekey="{{ demo.sitekey }}">
+<form class="demo-form">
+  <label class="answer-label" for="demo-question">Your question about the pharmacy chain</label>
+  <textarea id="demo-question" name="question" rows="2" maxlength="{{ demo.max_chars }}" required autocomplete="off" spellcheck="true"></textarea>
+  <p class="demo-actions">
+    <button class="button" type="submit">Ask the agent</button>
+    <span class="note" data-demo="count"></span>
+  </p>
+  <div class="demo-challenge" data-demo="challenge"></div>
+</form>
+{% if demo.examples %}
+<p class="answer-label">Or try one of the questions it was tuned on</p>
+<ul class="demo-examples">
+{% for question in demo.examples %}
+  <li><button type="button" data-demo="example">{{ question }}</button></li>
+{% endfor %}
+</ul>
+{% endif %}
+<p class="demo-status" data-demo="status" role="status" aria-live="polite"></p>
+<div class="demo-output" data-demo="output" hidden>
+  <p class="run-question" data-demo="asked"></p>
+  <ol class="steps" data-demo="steps"></ol>
+  <div class="answer" data-demo="answer" hidden></div>
+  <p class="note" data-demo="usage"></p>
+</div>
+<noscript><p class="note">Asking a question needs JavaScript. The recorded runs below do not.</p></noscript>
+</section>
+<script src="/assets/agent-demo.js" defer></script>

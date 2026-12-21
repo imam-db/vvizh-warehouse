@@ -2,6 +2,7 @@
 
 | Date | PR | Change | Spec / ADR |
 | --- | --- | --- | --- |
+| 2026-12-21 | – | Agent page: a form for the live demo, shown only when the page's front matter has a `[demo]` table (it has none yet, so the published page is unchanged); ADR 0006; 91 tests | [ADR 0006](docs/adr/0006-a-script-and-a-service-call-on-the-agent-page.md), [agent repo spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/live-demo.md) |
 | 2026-12-21 | – | Agent page published after the owner's text review; two wordings corrected | [spec](docs/specs/agent-page.md) |
 | 2026-12-21 | – | Agent page `/pharmacy/agent/` built from `pharmacy-sql-agent@06048bf`; ADR 0005 accepted; 81 tests | [spec](docs/specs/agent-page.md), [ADR 0005](docs/adr/0005-companion-pages-under-a-case.md) |
 | 2026-12-21 | – | Spec for the agent page `/pharmacy/agent/` and ADR 0005 (proposed): companion pages under a case | [spec](docs/specs/agent-page.md), [ADR 0005](docs/adr/0005-companion-pages-under-a-case.md) |

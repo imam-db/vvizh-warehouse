@@ -23,7 +23,8 @@ Technical details: [specs/agent-page.md](specs/agent-page.md). Decision: [ADR 00
 | 3 | Templates, chart, page text; links from `/pharmacy/` and the home card | vvizh-warehouse | Done |
 | 4 | Link preview image, sitemap, review at 360 px and desktop, text review | vvizh-warehouse | Done |
 | 5 | Merge and deploy | vvizh-warehouse | Done, 2026-12-21 |
-| 6 | Portfolio card on vvizh.com | vvizh | Not started |
+| 6 | Portfolio card on vvizh.com | vvizh | Done, 2026-12-21 |
+| 7 | Form for the live demo ([ADR 0006](adr/0006-a-script-and-a-service-call-on-the-agent-page.md)) | vvizh-warehouse | Built and tested against a stand-in service; hidden until the page's front matter names the deployed front door and its Turnstile site key |
 
 ## Later work (not scheduled)
 

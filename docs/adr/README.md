@@ -9,3 +9,4 @@ Records of **why** big decisions were made. An accepted ADR is not edited; when 
 | [0003](0003-static-site-from-python-generator.md) | Static site from a Python generator, output committed, hosted on Cloudflare Workers | Accepted; language of repo docs superseded by 0004 | 2026-12-18 |
 | [0004](0004-english-only.md) | Code, docs and commit messages in English | Accepted | 2026-12-19 |
 | [0005](0005-companion-pages-under-a-case.md) | A case may have companion pages under its URL | Accepted | 2026-12-21 |
+| [0006](0006-a-script-and-a-service-call-on-the-agent-page.md) | The agent page may run a script that calls the agent's service | Accepted | 2026-12-21 |
