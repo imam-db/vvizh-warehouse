@@ -20,6 +20,13 @@ value = "{{ result('D').accuracy_pct | pct(0) }}"
 [[stats]]
 label = "Tool calls allowed per question"
 value = "{{ agent.max_tool_calls }}"
+
+# The live demo. Remove this table to take the form off the page.
+[demo]
+endpoint = "https://pharmacy-sql-agent-demo.imam0067.workers.dev"
+turnstile_sitekey = "0x4AAAAAAG6l10TH6zVyoG57"
+max_question_chars = 300
+examples = ["voided-sales", "stock-snapshot", "top-category-per-branch", "last-month", "competitor-prices-refused"]
 +++
 
 ## The question {#question}
