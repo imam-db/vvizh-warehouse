@@ -286,6 +286,8 @@ def test_real_page_shows_every_recorded_run_and_no_typed_numbers(site_root):
 
     text = (REAL / "page.md").read_text(encoding="utf-8")
     text = re.sub(r"```.*?```", "", text, flags=re.S)  # commands
+    # The [demo] table is settings for the form (an address, a key, a length), not text a visitor reads as a result.
+    text = re.sub(r"^\[demo\]\n.*?(?=^\+\+\+$)", "", text, flags=re.S | re.M)
     text = re.sub(
         r"\{\{.*?\}\}|\{#[a-z0-9-]+\}|`[^`]*`|\]\([^)]*\)", "", text, flags=re.S
     )  # references, anchors, code, links

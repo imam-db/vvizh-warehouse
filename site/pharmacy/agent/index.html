@@ -218,6 +218,38 @@
 <p>A model that is told nothing has to find the versioning, the void flag and the grain by querying. That costs tool calls, and the limit is 8. The variant without documentation or notes is the only one that hit the limit on the hard held-out questions. <a href="#run-no-documentation">See the run</a>.</p>
 <h3 id="fail-shape">The right number in the wrong shape</h3>
 <p>In the first development runs the agent sometimes found the right figure and then handed in a query that returned something else: a breakdown where one number was asked for, or a rounded value. The scorer was left alone and the instructions for the final SQL were tightened.</p>
+<h2 id="ask">Ask it yourself</h2>
+<p>The form sends your question to the agent that was measured above: the variant with documentation and domain notes, on the same warehouse. You see each query it runs as it runs, then its answer.</p>
+<p>The question goes to a language model provider and is not stored here. Do not type anything private. Each visitor gets a few questions a day, and the demo closes for the day once its budget is spent.</p>
+<section class="run demo" id="demo" data-endpoint="https://pharmacy-sql-agent-demo.imam0067.workers.dev" data-sitekey="0x4AAAAAAG6l10TH6zVyoG57">
+<form class="demo-form">
+  <label class="answer-label" for="demo-question">Your question about the pharmacy chain</label>
+  <textarea id="demo-question" name="question" rows="2" maxlength="300" required autocomplete="off" spellcheck="true"></textarea>
+  <p class="demo-actions">
+    <button class="button" type="submit">Ask the agent</button>
+    <span class="note" data-demo="count"></span>
+  </p>
+  <div class="demo-challenge" data-demo="challenge"></div>
+</form>
+<p class="answer-label">Or try one of the questions it was tuned on</p>
+<ul class="demo-examples">
+  <li><button type="button" data-demo="example">What were total net sales in 2025, in rupiah?</button></li>
+  <li><button type="button" data-demo="example">What was the total stock value of the whole chain at the end of 2025?</button></li>
+  <li><button type="button" data-demo="example">For each pharmacy, which product category brought in the most net sales in 2025? Branch code and category.</button></li>
+  <li><button type="button" data-demo="example">What were net sales last month?</button></li>
+  <li><button type="button" data-demo="example">What prices do competing pharmacies charge for Paracetamol 500 mg tablets?</button></li>
+</ul>
+<p class="demo-status" data-demo="status" role="status" aria-live="polite"></p>
+<div class="demo-output" data-demo="output" hidden>
+  <p class="run-question" data-demo="asked"></p>
+  <ol class="steps" data-demo="steps"></ol>
+  <div class="answer" data-demo="answer" hidden></div>
+  <p class="note" data-demo="usage"></p>
+</div>
+<noscript><p class="note">Asking a question needs JavaScript. The recorded runs below do not.</p></noscript>
+</section>
+<script src="/assets/agent-demo.js" defer></script>
+
 <h2 id="runs">Recorded runs</h2>
 <p>9 runs from the development questions, chosen to show the loop working and failing. Each is a recording: the SQL, the rows and the answer are what the model wrote and saw.</p>
 <section class="run" id="run-voided-sales">
