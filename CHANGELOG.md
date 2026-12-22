@@ -2,6 +2,7 @@
 
 | Date | PR | Change | Spec / ADR |
 | --- | --- | --- | --- |
+| 2026-12-22 | – | Retrieval page `/pharmacy/retrieval/` built from `pharmacy-docs-retrieval@078d0ae` (not merged yet): schema, loader and references, template, two charts and a diagram, seven recorded examples, link preview image; `sync_companion.py` for both companion pages (`sync_agent.py` still works); linking paragraphs on `/pharmacy/` and `/pharmacy/agent/`, a third link on the home card; 114 tests | [spec](docs/specs/retrieval-page.md), [ADR 0005](docs/adr/0005-companion-pages-under-a-case.md) |
 | 2026-12-22 | – | Retrieval page spec: the five open points are settled as proposed, and the data contract is aligned with the export as built in `pharmacy-docs-retrieval@078d0ae` | [spec](docs/specs/retrieval-page.md) |
 | 2026-12-22 | – | Spec (draft) for a second companion page, `/pharmacy/retrieval/`: search over the warehouse's documents, its held-out results, the experiment with the SQL agent, and the MCP server. Nothing is built yet | [spec](docs/specs/retrieval-page.md), [ADR 0005](docs/adr/0005-companion-pages-under-a-case.md) |
 | 2026-12-21 | – | Agent page: the live demo form is switched on (front door address and Turnstile site key in the page's front matter) | [ADR 0006](docs/adr/0006-a-script-and-a-service-call-on-the-agent-page.md) |

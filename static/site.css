@@ -178,3 +178,6 @@ td.num, th.num { white-space: nowrap; }
 .demo-unchecked { border-left: 3px solid var(--accent); padding-left: 0.75rem; margin-top: 1.25rem; }
 .prose .demo .demo-examples { padding-left: 0; }
 .prose .demo .answer-label { color: var(--muted); font-weight: 500; }
+
+/* Retrieval page: excerpt ids are long paths and must wrap on a phone. */
+.run .step-tool code, .run .answer code, .session .step-doc, .session .step-error { overflow-wrap: anywhere; }

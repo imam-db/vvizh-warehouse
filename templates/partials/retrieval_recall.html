@@ -1,0 +1,12 @@
+<div class="table-wrap">
+<table class="data variants">
+  <caption>{{ caption }}</caption>
+  <thead><tr><th scope="col">Search</th><th scope="col" class="num">Right excerpt first</th><th scope="col" class="num">In the first 3</th><th scope="col" class="num">In the first {{ k }}</th><th scope="col" class="num">Mean reciprocal rank</th><th scope="col" class="num">All sources in the first {{ k }}</th></tr></thead>
+  <tbody>
+  {% for c in cells %}
+    <tr><th scope="row">{{ c.label }} <span class="variant-id">{{ c.method }}</span></th><td class="num">{{ c.recall_at_1 | num(2) }}</td><td class="num">{{ c.recall_at_3 | num(2) }}</td><td class="num">{{ c.recall_at_5 | num(2) }}</td><td class="num">{{ c.mrr_at_10 | num(2) }}</td><td class="num">{{ c.all_sources_at_5.found }} of {{ c.all_sources_at_5.questions }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="note">Shares of the {{ cells[0].questions }} questions that have an answer. The last column counts the questions that need two sources.</p>

@@ -34,10 +34,10 @@ Technical details: [specs/retrieval-page.md](specs/retrieval-page.md). Decision 
 | --- | --- | --- | --- |
 | 0 | Spec | vvizh-warehouse | Draft written 2026-12-22; the owner accepted its five proposals |
 | 1 | Export script, examples, miss causes, `export/retrieval.json` | pharmacy-docs-retrieval | Done, 2026-12-22 (`078d0ae`) |
-| 2 | Generalise sync and rendering for two companion pages | vvizh-warehouse | Not started |
-| 3 | Schema, loader, references, first sync, tests | vvizh-warehouse | Not started |
-| 4 | Template, charts, diagram, page text; links from the other Pharmacy pages and the home card | vvizh-warehouse | Not started |
-| 5 | Link preview image, sitemap, review at 360 px and desktop, text review | vvizh-warehouse | Not started |
+| 2 | Generalise sync and rendering for two companion pages | vvizh-warehouse | Done; the agent page's HTML changed only by the paragraph that links to the new page |
+| 3 | Schema, loader, references, first sync, tests | vvizh-warehouse | Done |
+| 4 | Template, charts, diagram, page text; links from the other Pharmacy pages and the home card | vvizh-warehouse | Done on the branch |
+| 5 | Link preview image, sitemap, review at 360 px and desktop, text review | vvizh-warehouse | Image, sitemap and both widths done; **the owner's review of the text is open** |
 | 6 | Merge and deploy | vvizh-warehouse | Not started |
 | 7 | Portfolio card on vvizh.com | vvizh | Not started |
 

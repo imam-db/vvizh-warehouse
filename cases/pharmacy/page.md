@@ -160,6 +160,10 @@ Most of the speed difference comes from the engines (columnar DuckDB against row
 
 The same star schema is also queried by a language model. Given only table and column names, an agent answers {{ agent_result("F").accuracy_pct | pct(0) }} of a set of hard questions correctly; given this warehouse's dbt documentation and a short list of rules, {{ agent_result("D").accuracy_pct | pct(0) }}. [The evaluation](/pharmacy/agent/) shows every variant, the failures and the recorded runs, step by step.
 
+## Its documents, searched {#retrieval}
+
+The writing around this warehouse (the decision records, the spec, the dbt descriptions) is itself searchable. Asked questions it had not seen before, a model given the best excerpts answered {{ retrieval_result("R3").accuracy_pct | pct(0) }} correctly, and {{ retrieval_result("R4").accuracy_pct | pct(0) }} when given every document at once. Every wrong answer was a passage the search did not find. [The retrieval page](/pharmacy/retrieval/) has the three searches, the failures and recorded examples.
+
 ## Run it yourself {#run}
 
 You need [uv](https://docs.astral.sh/uv/) and Postgres 16 or newer, for example through Docker.

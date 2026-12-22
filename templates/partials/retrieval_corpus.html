@@ -1,0 +1,12 @@
+<div class="table-wrap">
+<table class="data">
+  <caption>{{ caption }}</caption>
+  <thead><tr><th scope="col">Kind of file</th><th scope="col" class="num">Files</th><th scope="col" class="num">Excerpts</th></tr></thead>
+  <tbody>
+  {% for k in corpus.by_kind %}
+    <tr><th scope="row"><code>{{ k.kind }}</code></th><td class="num">{{ k.files }}</td><td class="num">{{ k.chunks }}</td></tr>
+  {% endfor %}
+    <tr><th scope="row">All</th><td class="num">{{ corpus.files }}</td><td class="num">{{ corpus.chunks }}</td></tr>
+  </tbody>
+</table>
+</div>

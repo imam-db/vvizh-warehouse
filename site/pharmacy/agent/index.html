@@ -192,6 +192,8 @@
 
 <p>With table and column names alone, the agent answers 33 of 42 correctly. The dbt documentation takes that to 38; the notes without documentation, to 40. Both together give 41, and putting the whole schema in the prompt instead of behind a tool gives 42, with the fewest tool calls: 4.1 per question against 6.9 for the variant that has to work the model out from the data.</p>
 <p>The gap between the worst and the best variant is real. The gaps between neighbours are a few answers wide, and a few answers is also how much a variant differs from itself between runs, so the order of the top three is not established.</p>
+<h3 id="results-search">Looking the documentation up did not replace it</h3>
+<p>Could the agent search the documentation when it needs it, and not carry all of it in its prompt? That was tried, with a search tool over the warehouse's documents and names and types only in the prompt. On the development questions it answered 32 of 42, fewer than with no documentation at all, at almost twice the tokens. <a href="/pharmacy/retrieval/#agent">The retrieval page</a> shows what went wrong.</p>
 <h3 id="results-main">The first question set was too easy</h3>
 <div class="table-wrap">
 <table class="data variants">

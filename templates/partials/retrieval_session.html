@@ -1,0 +1,16 @@
+<section class="run session">
+<ol class="steps">
+{% for s in mcp.session %}
+  <li>
+    <p class="step-tool"><code>{{ s.tool }}</code></p>
+    <pre><code>{{ s.arguments | tojson }}</code></pre>
+    {% if s.refused %}
+    <p class="step-error"><span class="badge badge-off">Refused</span> {{ s.result_summary }}</p>
+    {% else %}
+    <p class="step-doc">{{ s.result_summary }}</p>
+    {% endif %}
+  </li>
+{% endfor %}
+</ol>
+<p class="note">Recorded over {{ mcp.transport }} against server <code>{{ mcp.server }}</code> {{ mcp.version }}. The client is a script; no model is involved.</p>
+</section>

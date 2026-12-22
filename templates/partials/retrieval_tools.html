@@ -1,0 +1,9 @@
+<ul class="guards tools">
+{% for t in mcp.tools %}
+  <li>
+    <p class="guard-label"><code>{{ t.name }}</code>{% if t.read_only %} <span class="badge badge-off">Read only</span>{% endif %}</p>
+    <p>{{ t.description }}</p>
+    <p class="note">Limits: {{ t.limits }}.</p>
+  </li>
+{% endfor %}
+</ul>

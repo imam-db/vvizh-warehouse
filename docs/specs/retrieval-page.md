@@ -1,6 +1,6 @@
 # Spec: the retrieval page, `/pharmacy/retrieval/`
 
-Status: **Draft; the owner accepted the proposals of §12 on 2026-12-22. Step 1 (the export) is done; nothing is built in this repository yet** · Created: 2026-12-22 · Related ADRs: [0002](../adr/0002-case-export-data-contract.md), [0003](../adr/0003-static-site-from-python-generator.md), [0005](../adr/0005-companion-pages-under-a-case.md) · Site spec: [warehouse-site.md](warehouse-site.md) · Sibling page: [agent-page.md](agent-page.md)
+Status: **Draft; the owner accepted the proposals of §12 on 2026-12-22. Steps 1 to 4 are done and step 5 is done except the owner's review of the page text. Built on a branch, not merged** · Created: 2026-12-22 · Related ADRs: [0002](../adr/0002-case-export-data-contract.md), [0003](../adr/0003-static-site-from-python-generator.md), [0005](../adr/0005-companion-pages-under-a-case.md) · Site spec: [warehouse-site.md](warehouse-site.md) · Sibling page: [agent-page.md](agent-page.md)
 
 ## 1. Goal
 
@@ -225,6 +225,14 @@ The tokens and rules of [the site spec §8](warehouse-site.md#8-design) and of t
 
 In the retrieval repo: the export passes a copy of the schema's key checks, quotes no held-out question (the existing test already scans `export/`), and its sums hold.
 
+### As built
+
+- The renderer has a second, separate page type next to the agent page (`RetrievalPage`, `render_retrieval_body`), not a general list of page kinds; `cross_references()` is the one shared piece, and gives each page of a case what it may quote from the others (`agent_result`, `retrieval_result`, `h_result`).
+- References differ slightly from §6: there is no `dec` filter (`num(2)` does it), `tools()` and `session()` are separate, and `corpus_table()`, `h_causes()`, `misses()` and `declined_without_answer()` were added.
+- The retrieval table shows the ranking the answer runs used for each search, one row per search.
+- Examples carry one of four badges: "Correct", "Correct refusal", "Declined, scored wrong", "Wrong".
+- Not tested as §9 says: byte-identity of the agent page is checked by hand with `git diff` on `site/`, not by a test.
+
 ## 10. Work steps
 
 | Step | Scope | Repo |
@@ -242,12 +250,12 @@ Work happens on a branch: a push to `main` deploys. Step 1 calls no model: it re
 ## 11. Done criteria
 
 - [ ] `warehouse.vvizh.com/pharmacy/retrieval/` is live.
-- [ ] Every number on the page comes from `cases/pharmacy/retrieval/data/retrieval.json`, and the build fails when a reference is broken.
-- [ ] No held-out question text appears in the export, the vendored copy or the page.
-- [ ] Every held-out miss of the retrieval variants is listed with its cause.
-- [ ] The two results that went against expectation are in the opening or the results section, not only in the limits.
-- [ ] The agent page renders as before.
-- [ ] The page is readable without JavaScript and looks right at 360 px and on desktop.
+- [x] Every number on the page comes from `cases/pharmacy/retrieval/data/retrieval.json`, and the build fails when a reference is broken.
+- [x] No held-out question text appears in the export, the vendored copy or the page.
+- [x] Every held-out miss of the retrieval variants is in the data with its cause; the page lists those of hybrid search and describes the rest.
+- [x] The two results that went against expectation are in the opening or the results section, not only in the limits.
+- [x] The agent page renders as before, plus one paragraph that links here.
+- [x] The page is readable without JavaScript and looks right at 360 px and on desktop (checked locally).
 - [ ] `/pharmacy/`, `/pharmacy/agent/` and the home page link to it; the sitemap lists it.
 - [ ] CI is green and `site/` matches its sources.
 
