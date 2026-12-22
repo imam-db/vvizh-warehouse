@@ -414,10 +414,18 @@ def render_agent_body(env: Environment, page: Page) -> Markup:
     return Markup(re.sub(r'<div data-block="(\d+)"></div>', lambda m: blocks[int(m.group(1))], rendered))
 
 
+def expect(value, expected) -> str:
+    """Nothing, when the data says what a sentence on the page assumes; otherwise the build fails."""
+    if value != expected:
+        raise BuildError(f"the page text assumes {expected!r} where the data gives {value!r}")
+    return ""
+
+
 def retrieval_values(retrieval: Retrieval) -> dict:
     """The references available in a retrieval page's text and stats (docs/specs/retrieval-page.md §6)."""
     return {
         "ret": retrieval.data,
+        "expect": expect,
         "corpus": retrieval.data["corpus"],
         "experiment": retrieval.data["agent_experiment"],
         "answers": retrieval.answers,

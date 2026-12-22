@@ -84,7 +84,7 @@ The gap between the worst and the best variant is real. The gaps between neighbo
 
 ### Looking the documentation up did not replace it {#results-search}
 
-Could the agent search the documentation when it needs it, and not carry all of it in its prompt? That was tried, with a search tool over the warehouse's documents and names and types only in the prompt. On the development questions it answered {{ h_result("H").correct }} of {{ h_result("H").answers }}, fewer than with no documentation at all, at almost twice the tokens. [The retrieval page](/pharmacy/retrieval/#agent) shows what went wrong.
+Could the agent search the documentation when it needs it, and not carry all of it in its prompt? That was tried, with a search tool over the warehouse's documents and names and types only in the prompt. On the development questions it answered {{ h_result("H").correct }} of {{ h_result("H").answers }}, no better than with names and types alone, at almost twice the tokens. [The retrieval page](/pharmacy/retrieval/#agent) shows what went wrong.
 
 ### The first question set was too easy {#results-main}
 

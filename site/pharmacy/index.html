@@ -1120,7 +1120,7 @@
 <h2 id="agent">An agent that queries it</h2>
 <p>The same star schema is also queried by a language model. Given only table and column names, an agent answers 79% of a set of hard questions correctly; given this warehouse's dbt documentation and a short list of rules, 100%. <a href="/pharmacy/agent/">The evaluation</a> shows every variant, the failures and the recorded runs, step by step.</p>
 <h2 id="retrieval">Its documents, searched</h2>
-<p>The writing around this warehouse (the decision records, the spec, the dbt descriptions) is itself searchable. Asked questions it had not seen before, a model given the best excerpts answered 83% correctly, and 100% when given every document at once. Every wrong answer was a passage the search did not find. <a href="/pharmacy/retrieval/">The retrieval page</a> has the three searches, the failures and recorded examples.</p>
+<p>The writing around this warehouse (the decision records, the spec, the dbt descriptions) is itself searchable. Asked questions it had not seen before, a model given the best excerpts answered 83% correctly, and 100% when given every document at once. Where an answer existed, every wrong one was a passage the search did not find. <a href="/pharmacy/retrieval/">The retrieval page</a> has the three searches, the failures and recorded examples.</p>
 <h2 id="run">Run it yourself</h2>
 <p>You need <a href="https://docs.astral.sh/uv/">uv</a> and Postgres 16 or newer, for example through Docker.</p>
 <pre><code class="language-bash">git clone https://github.com/imam-db/pharmacy-warehouse.git

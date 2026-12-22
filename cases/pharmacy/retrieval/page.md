@@ -2,7 +2,7 @@
 title = "Searching the warehouse's own documents"
 link = "Document search"
 summary = "The Pharmacy warehouse's decision records, spec, dbt descriptions and SQL are cut into excerpts and made searchable three ways. A language model then has to answer questions from what the search returns, cite it, and say so when the documents do not hold the answer. This page measures how often that works, on questions held back until the end."
-description = "Search over the Pharmacy warehouse's documents and answers that cite their source, built without a framework and measured on held-out questions: every wrong answer was a search miss, and sending everything beat searching."
+description = "Search over the Pharmacy warehouse's documents and answers that cite their source, built without a framework and measured on held-out questions: where an answer existed, every wrong one was a search miss, and sending everything beat searching."
 repo_url = "https://github.com/imam-db/pharmacy-docs-retrieval"
 
 [[stats]]
@@ -10,7 +10,7 @@ label = "Excerpts indexed"
 value = "{{ corpus.chunks }}"
 
 [[stats]]
-label = "Questions with a verified answer"
+label = "Evaluation questions"
 value = "{{ questions() }}"
 
 [[stats]]
@@ -32,7 +32,7 @@ This page asks three things, and measures each.
 - **Does the model answer from it, and admit when it cannot?** The model must answer from the excerpts only, name the ones it used, and say plainly when they do not cover the question.
 - **Does search help the SQL agent?** The agent did best with all the warehouse's documentation in its prompt. Could a search tool replace that?
 
-Two of the answers went against what was expected. Merging two kinds of search did not produce better answers than either alone, and the search tool made the agent worse. Both are shown below as plainly as what went well.
+Two of the answers went against what was expected. Merging two kinds of search did not produce better answers than either alone, and the search tool did not help the agent. Both are shown below as plainly as what went well.
 
 ## The corpus and the three searches {#how}
 
@@ -56,11 +56,11 @@ There is no framework and no vector database service. The index is one DuckDB fi
 
 ## How it was measured {#method}
 
-{{ questions() }} questions were written by hand, each with the excerpts that answer it and the facts a correct answer must contain. They come in six kinds: a plain lookup, a "why", a "how", a paraphrase that avoids the document's own words, a question that needs two sources, and a question the documents do not answer at all.
+{{ questions() }} questions were written for this project, each with the excerpts that answer it and the facts a correct answer must contain. They come in six kinds: a plain lookup, a "why", a "how", a paraphrase that avoids the document's own words, a question that needs two sources, and a question the documents do not answer at all.
 
 Half of them were held out. The prompt, the scoring and the search were shaped on the development half only; the held-out half was run once at the end, and a ledger in the repository records each run so that it cannot quietly be run again ([the decision record](https://github.com/imam-db/pharmacy-docs-retrieval/blob/main/docs/adr/0005-the-held-out-split-is-run-once-and-recorded.md)). The numbers on this page are held-out numbers unless it says otherwise.
 
-Search and answers are scored apart, so a wrong answer can be traced to the step that caused it. An answer counts as correct when it contains the required facts and does not decline. No model judges another model's answer: the check is a text match, and a person read the answers it marked wrong. Each variant was run three times, the whole corpus once.
+Search and answers are scored apart, so a wrong answer can be traced to the step that caused it. An answer counts as correct when it contains the required facts and does not decline. No model judges another model's answer: the check is a text match, and the answers it marked wrong were read one by one. Each variant was run three times, the whole corpus once.
 
 ## Results {#results}
 
@@ -74,7 +74,7 @@ Given no documents, it answered {{ answers("R0").correct }} of {{ answers("R0").
 
 ### Every wrong answer was a search miss {#results-misses}
 
-With excerpts, the answer was right whenever everything it needed was among them. When it was not, the model said the excerpts do not cover the question, or answered the half it had and said the rest was missing. It cited {{ answers("R1").invented_ids + answers("R2").invented_ids + answers("R3").invented_ids }} excerpts it had not been given. So the number worth improving here is how often the passage is found, not how the model writes.
+On the questions that have an answer, the answer was right whenever everything it needed was among the excerpts. When it was not, the model said the excerpts do not cover the question, or answered the half it had and said the rest was missing. It never cited an excerpt it had not been given.{{ expect(answers("R1").invented_ids + answers("R2").invented_ids + answers("R3").invented_ids, 0) }} So the number worth improving here is how often the passage is found, not how the model writes.
 
 {{ retrieval_table("test", "Held-out questions: how often the right excerpt is found") }}
 
@@ -94,7 +94,7 @@ On the development questions hybrid search was right {{ answers("R3", "dev").acc
 
 ### Questions with no answer were declined {#results-declined}
 
-On the questions the documents do not answer, the three searches together declined {{ declined_without_answer().declined }} of {{ declined_without_answer().calls }} calls. Of the remaining calls, one is a real miss and one is the scoring rule being stricter than a reader; both are in the next section.
+On the questions the documents do not answer, the three searches together declined {{ declined_without_answer().declined }} of {{ declined_without_answer().calls }} calls. Of the remaining calls, one is the model's mistake, the only wrong answer to a document question that search did not cause, and one is the scoring rule being stricter than a reader; both are in the next section.
 
 ## Where it fails {#failures}
 
@@ -108,7 +108,7 @@ The passage is found, at rank {{ retrieval("R3").ranks["test-01"] }}, and only t
 
 ### A paraphrase nothing finds {#fail-paraphrase}
 
-One question shares no word with the passage that answers it, and the embedding model does not bring it close either. No search returns it in its first ten. The questions were written by the person who built the search, after reading the documents; a stranger's wording would be further away still, so real use would see more of this, not less. [A development example](#example-dev-12-bm25) shows the same failure in word search alone.
+One question shares no word with the passage that answers it, and the embedding model does not bring it close either. No search returns it in its first ten. The questions were written for this project, with the documents at hand; a stranger's wording would be further away still, so real use would see more of this, not less. [A development example](#example-dev-12-bm25) shows the same failure in word search alone.
 
 ### Two documents needed, one found {#fail-two}
 
@@ -116,17 +116,17 @@ Some answers are split across two files. Search is asked one question and ranks 
 
 ### When there is no answer {#fail-declined}
 
-Two calls on questions without an answer were scored wrong, both in the other searches: {{ misses("R1") | selectattr("cause", "equalto", "scoring_rule") | list | length }} by the scoring rule and {{ misses("R2") | selectattr("cause", "equalto", "answered_instead_of_declining") | list | length }} by the model. In the first the model did decline, but wrote a sentence before the fixed line, and the scoring reads the first line only. In the second the model answered from nearby material where it should have declined. The rule was not loosened after the run.
+Two calls on questions without an answer were scored wrong, both in the other searches: one by the scoring rule and one by the model.{{ expect(misses("R1") | selectattr("cause", "equalto", "scoring_rule") | list | length, 1) }}{{ expect(misses("R2") | selectattr("cause", "equalto", "answered_instead_of_declining") | list | length, 1) }} In the first the model did decline, but wrote a sentence before the fixed line, and the scoring reads the first line only. In the second the model answered from nearby material where it should have declined. The rule was not loosened after the run.
 
 ## Does search help the SQL agent? {#agent}
 
-[The agent evaluation](/pharmacy/agent/#results) found that documentation matters: with table and column names only, the agent got a good share of hard questions wrong; with every table's description and a page of rules in its prompt, it got them right. That prompt works because the schema is small. The obvious question is whether the agent could look the documentation up instead.
+[The agent evaluation](/pharmacy/agent/#results) found that documentation matters: with table and column names only, the agent got some of the hard questions wrong; with every table's description and a page of rules in its prompt, it got them all right. That prompt works because the schema is small. The obvious question is whether the agent could look the documentation up instead.
 
 So one more variant was built: the agent with names and types only, plus a tool that searches the documents above. It was run on the agent's development questions.
 
 {{ h_table("The agent's hard development questions, by what it is given") }}
 
-**It is worse than giving the agent nothing, and costs almost twice as much.** With search it answered {{ h("H").correct }} of {{ h("H").answers }}; without, {{ h("F").correct }}; with the documentation in the prompt, {{ h("D").correct }}. The two other rows were measured a day earlier in the agent's own evaluation, with the same model and questions, and a difference of one or two answers between runs is ordinary. What stands is that search did not help.
+**It did no better than names and types alone, and cost almost twice as much.** With search it answered {{ h("H").correct }} of {{ h("H").answers }}; with names and types alone, {{ h("F").correct }}; with the documentation in the prompt, {{ h("D").correct }}. The two other rows were measured a day earlier in the agent's own evaluation, with the same model and questions, and a difference of one or two answers between runs is ordinary. What stands is that search did not help.
 
 The wrong answers were read one by one.
 
@@ -138,7 +138,7 @@ Three things follow.
 - **Search competes with the work.** A question gets {{ experiment.max_tool_calls }} tool calls, a limit set for an agent that had no search tool. It was kept, so that only one thing differs between the rows.
 - **Retrieved text is not neutral.** The most instructive failure is the document that was relevant, correct, and about a different question. A table description is written to be general. A search over everything also returns one analyst's choices, and the agent took them for rules.
 
-On a schema this small, putting the documentation in the prompt wins on every measure: more accurate, half the tokens, half the tool calls.
+On a schema this small, putting the documentation in the prompt wins on every measure: more accurate, at a little over half the tokens and half the tool calls.
 
 ## Recorded examples {#examples}
 
@@ -168,12 +168,12 @@ One session, recorded with a script as the client:
 
 {{ session() }}
 
-The server runs locally and speaks over standard input and output. It is not hosted, and nothing on this page calls it. A client starts it with a few lines of configuration:
+The server runs locally and speaks over standard input and output. It is not hosted, and nothing on this page calls it. A client starts it with a few lines of configuration, with the path of its own clone:
 
 ```json
 {
   "mcpServers": {
-    "pharmacy-docs": { "command": "uv", "args": ["run", "python", "-m", "docs_mcp"] }
+    "pharmacy-docs": { "command": "uv", "args": ["run", "--directory", "/path/to/pharmacy-docs-retrieval", "python", "-m", "docs_mcp"] }
   }
 }
 ```

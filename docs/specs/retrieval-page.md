@@ -1,6 +1,6 @@
 # Spec: the retrieval page, `/pharmacy/retrieval/`
 
-Status: **Draft; the owner accepted the proposals of §12 on 2026-12-22. Steps 1 to 4 are done and step 5 is done except the owner's review of the page text. Built on a branch, not merged** · Created: 2026-12-22 · Related ADRs: [0002](../adr/0002-case-export-data-contract.md), [0003](../adr/0003-static-site-from-python-generator.md), [0005](../adr/0005-companion-pages-under-a-case.md) · Site spec: [warehouse-site.md](warehouse-site.md) · Sibling page: [agent-page.md](agent-page.md)
+Status: **Draft; the owner accepted the proposals of §12 on 2026-12-22. Steps 1 to 5 are done, the text review included. Built on a branch, not merged** · Created: 2026-12-22 · Related ADRs: [0002](../adr/0002-case-export-data-contract.md), [0003](../adr/0003-static-site-from-python-generator.md), [0005](../adr/0005-companion-pages-under-a-case.md) · Site spec: [warehouse-site.md](warehouse-site.md) · Sibling page: [agent-page.md](agent-page.md)
 
 ## 1. Goal
 
@@ -231,6 +231,7 @@ In the retrieval repo: the export passes a copy of the schema's key checks, quot
 - References differ slightly from §6: there is no `dec` filter (`num(2)` does it), `tools()` and `session()` are separate, and `corpus_table()`, `h_causes()`, `misses()` and `declined_without_answer()` were added.
 - The retrieval table shows the ranking the answer runs used for each search, one row per search.
 - Examples carry one of four badges: "Correct", "Correct refusal", "Declined, scored wrong", "Wrong".
+- `expect(value, expected)` in the page text fails the build when the data stops saying what a worded sentence assumes ("never cited", "one by the scoring rule").
 - Not tested as §9 says: byte-identity of the agent page is checked by hand with `git diff` on `site/`, not by a test.
 
 ## 10. Work steps

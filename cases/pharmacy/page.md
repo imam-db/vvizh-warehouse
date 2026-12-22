@@ -162,7 +162,7 @@ The same star schema is also queried by a language model. Given only table and c
 
 ## Its documents, searched {#retrieval}
 
-The writing around this warehouse (the decision records, the spec, the dbt descriptions) is itself searchable. Asked questions it had not seen before, a model given the best excerpts answered {{ retrieval_result("R3").accuracy_pct | pct(0) }} correctly, and {{ retrieval_result("R4").accuracy_pct | pct(0) }} when given every document at once. Every wrong answer was a passage the search did not find. [The retrieval page](/pharmacy/retrieval/) has the three searches, the failures and recorded examples.
+The writing around this warehouse (the decision records, the spec, the dbt descriptions) is itself searchable. Asked questions it had not seen before, a model given the best excerpts answered {{ retrieval_result("R3").accuracy_pct | pct(0) }} correctly, and {{ retrieval_result("R4").accuracy_pct | pct(0) }} when given every document at once. Where an answer existed, every wrong one was a passage the search did not find. [The retrieval page](/pharmacy/retrieval/) has the three searches, the failures and recorded examples.
 
 ## Run it yourself {#run}
 

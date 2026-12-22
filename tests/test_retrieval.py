@@ -156,6 +156,7 @@ def test_text_from_the_data_is_escaped(site_root, real):
         ('{{ example("dev-05") }}', '{{ example("dev-01") }}', "shown twice"),
         ('answers("R4").correct', 'answers("R7").correct', "R7"),
         ('{{ miss_table("R3"', '{{ miss_table("R8"', "R8"),
+        ("invented_ids, 0) }}", "invented_ids, 7) }}", "the page text assumes 7 where the data gives 0"),
     ],
 )
 def test_broken_reference_fails_the_build(site_root, old, new, message):

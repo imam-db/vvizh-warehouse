@@ -37,7 +37,7 @@ Technical details: [specs/retrieval-page.md](specs/retrieval-page.md). Decision 
 | 2 | Generalise sync and rendering for two companion pages | vvizh-warehouse | Done; the agent page's HTML changed only by the paragraph that links to the new page |
 | 3 | Schema, loader, references, first sync, tests | vvizh-warehouse | Done |
 | 4 | Template, charts, diagram, page text; links from the other Pharmacy pages and the home card | vvizh-warehouse | Done on the branch |
-| 5 | Link preview image, sitemap, review at 360 px and desktop, text review | vvizh-warehouse | Image, sitemap and both widths done; **the owner's review of the text is open** |
+| 5 | Link preview image, sitemap, review at 360 px and desktop, text review | vvizh-warehouse | Done; the text review led to seven corrections |
 | 6 | Merge and deploy | vvizh-warehouse | Not started |
 | 7 | Portfolio card on vvizh.com | vvizh | Not started |
 
