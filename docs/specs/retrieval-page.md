@@ -1,6 +1,6 @@
 # Spec: the retrieval page, `/pharmacy/retrieval/`
 
-Status: **Draft, not reviewed** · Created: 2026-12-22 · Related ADRs: [0002](../adr/0002-case-export-data-contract.md), [0003](../adr/0003-static-site-from-python-generator.md), [0005](../adr/0005-companion-pages-under-a-case.md) · Site spec: [warehouse-site.md](warehouse-site.md) · Sibling page: [agent-page.md](agent-page.md)
+Status: **Draft; the owner accepted the proposals of §12 on 2026-12-22. Step 1 (the export) is done; nothing is built in this repository yet** · Created: 2026-12-22 · Related ADRs: [0002](../adr/0002-case-export-data-contract.md), [0003](../adr/0003-static-site-from-python-generator.md), [0005](../adr/0005-companion-pages-under-a-case.md) · Site spec: [warehouse-site.md](warehouse-site.md) · Sibling page: [agent-page.md](agent-page.md)
 
 ## 1. Goal
 
@@ -50,7 +50,7 @@ The name is `retrieval`, not `docs`: the roadmap reserves `/<slug>/docs/` for db
 ```mermaid
 flowchart LR
   subgraph repo["pharmacy-docs-retrieval repo"]
-    R["runs/*.json (local, git-ignored)\nexport/sources.yml\nexport/examples.yml"] --> E["scripts/export_site.py"]
+    R["runs/*.json (local, git-ignored)\nexport/sources.yml, notes.yml\nretrieval_results.yml, mcp_session.json"] --> E["python -m doceval.export_site"]
     E --> X["export/retrieval.json"]
   end
   subgraph site["vvizh-warehouse repo"]
@@ -79,7 +79,7 @@ Kept small:
 
 ## 5. Data contract: `retrieval.json` version 1
 
-Written by `scripts/export_site.py` in the retrieval repo. Deterministic for the same runs: no timestamps of its own, lists in a fixed order.
+Written by `python -m doceval.export_site` in the retrieval repo ([its ADR 0006](https://github.com/imam-db/pharmacy-docs-retrieval/blob/main/docs/adr/0006-the-site-export-is-built-from-local-runs-and-committed.md)). Deterministic for the same runs: no timestamps of its own, lists in a fixed order. **Step 1 is done**: the file exists at `pharmacy-docs-retrieval@078d0ae`, and where the sketch below differs from it, the file is right. Known differences: `corpus` carries `repo`, `characters` and `by_kind` by file kind (`dbt`, `markdown`, `sql`, `yaml`) and no token count (the page takes the corpus size in tokens from the R4 cell); a miss cause has `wrong_calls`; an example has `declined` and `truncated` per excerpt; the agent experiment has `search`, `warehouse_commit` and `stop_reasons`; an MCP session step has `refused`.
 
 ```json
 {
@@ -146,7 +146,7 @@ Rules the site relies on:
 - `correct` is the sum of `correct_per_run`; `accuracy` is `correct / answers`. The loader checks both.
 - **`examples` are development questions only.** `question`, `answer` and excerpt `text` exist only there. Every other place names a question by id. The schema enforces the first half: an example whose `id` does not start with `dev-` is rejected. The export's own test enforces the second.
 - `outcome` is `correct`, `declined` or `wrong`. An excerpt's `text` is cut to 600 characters by the export, with `truncated: true` when cut.
-- `miss_causes` is written by hand in `export/examples.yml` after reading the answers; `cause` is one of `not_retrieved`, `ranked_below_k`, `one_of_two_sources`, `scoring_rule`, `answered_instead_of_declining`. It covers every miss of R1 to R3 on the held-out split; the export fails when a miss has no cause.
+- `miss_causes` is written by hand in `export/notes.yml` after reading the answers; `cause` is one of `not_retrieved`, `ranked_below_k`, `one_of_two_sources`, `scoring_rule`, `answered_instead_of_declining`. It covers every miss of R1 to R3 on the held-out split; the export fails when a miss has no cause.
 - `agent_experiment.variants` with `measured_here: false` are copied from the agent repo's saved results and carry their own date. The page must show that they were measured a day earlier (§7, section 7).
 - Excerpts are text from the public warehouse repo and may be published.
 
@@ -229,7 +229,7 @@ In the retrieval repo: the export passes a copy of the schema's key checks, quot
 
 | Step | Scope | Repo |
 | --- | --- | --- |
-| 1 | `scripts/export_site.py`, `export/sources.yml`, `export/examples.yml` (examples, miss causes, limits, a recorded MCP session), tests; build and commit `export/retrieval.json` | pharmacy-docs-retrieval |
+| 1 | **Done.** `python -m doceval.export_site`, `export/sources.yml`, `export/notes.yml` (examples, miss causes, limits), `export/retrieval_results.yml`, a recorded MCP session, tests; `export/retrieval.json` built and committed | pharmacy-docs-retrieval |
 | 2 | Generalise sync and rendering for two companion pages; agent page unchanged | vvizh-warehouse |
 | 3 | Schema, loader with references, first sync, tests with a sample file | vvizh-warehouse |
 | 4 | Template and partials, the two charts, the diagram, `page.md` with all text by reference; links from `/pharmacy/`, `/pharmacy/agent/` and the home card | vvizh-warehouse |
@@ -255,7 +255,7 @@ Work happens on a branch: a push to `main` deploys. Step 1 calls no model: it re
 
 Out of scope: a live search box or a hosted MCP server (a service to run, protect and pay for; the agent page's demo already shows a live model on this warehouse); showing every answer of the evaluation; publishing the raw runs.
 
-Open, for the owner:
+Settled on 2026-12-22: the owner took the proposal in each of the five points below.
 
 - **The title and the headline.** Proposed: "Searching the warehouse's own documents", with the headline that every wrong answer was a search miss. The alternative leads with "sending everything beat searching", which is the more surprising result and the less flattering one.
 - **How much of variant H to show.** Proposed: a full section here and one linking paragraph on the agent page. It could instead live mainly on the agent page, since it is that page's variant table with one more row; it is kept here because it was measured in this repo and only on development questions.
