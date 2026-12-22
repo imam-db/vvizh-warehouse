@@ -1,0 +1,32 @@
+<section class="run example" id="example-{{ ex.id }}">
+<h3>{{ ex.title }}</h3>
+<p class="run-meta"><span class="badge {{ 'badge-on' if ex.outcome == 'correct' else 'badge-off' }}">{{ badge }}</span> <span>{{ variant.label }} <span class="variant-id">{{ variant.name }}</span></span></p>
+<p class="run-question">{{ ex.question }}</p>
+<p>{{ ex.why }}</p>
+<details{% if open %} open{% endif %}>
+<summary>{{ ex.excerpts | length }} excerpts, then the answer</summary>
+<ol class="steps">
+{% for e in ex.excerpts %}
+  <li>
+    <p class="step-tool"><code>{{ e.id }}</code> <span class="note">lines {{ e.lines }}</span>{% if e.gold %} <span class="badge badge-off">Gold</span>{% endif %}{% if e.id in ex.cited %} <span class="note">cited in the answer</span>{% endif %}</p>
+    <pre class="excerpt"><code>{{ e.text }}</code></pre>
+    {% if e.truncated %}<p class="note">Shown cut; the model got the whole excerpt.</p>{% endif %}
+  </li>
+{% endfor %}
+</ol>
+<div class="answer">
+<p class="answer-label">{{ "The model declined" if ex.declined else "The model's answer" }}</p>
+<div class="answer-text">
+{{ answer_html }}
+</div>
+{% if ex.cited %}
+<p class="answer-label">Sources it cited</p>
+<ul>
+{% for c in ex.cited %}
+  <li><code>{{ c }}</code></li>
+{% endfor %}
+</ul>
+{% endif %}
+</div>
+</details>
+</section>

@@ -1,0 +1,1012 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Searching the warehouse&#39;s own documents · vvizh warehouse</title>
+<meta name="description" content="Search over the Pharmacy warehouse&#39;s documents and answers that cite their source, built without a framework and measured on held-out questions: where an answer existed, every wrong one was a search miss, and sending everything beat searching.">
+<link rel="canonical" href="https://warehouse.vvizh.com/pharmacy/retrieval/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="vvizh warehouse">
+<meta property="og:title" content="Searching the warehouse&#39;s own documents · vvizh warehouse">
+<meta property="og:description" content="Search over the Pharmacy warehouse&#39;s documents and answers that cite their source, built without a framework and measured on held-out questions: where an answer existed, every wrong one was a search miss, and sending everything beat searching.">
+<meta property="og:url" content="https://warehouse.vvizh.com/pharmacy/retrieval/">
+<meta property="og:image" content="https://warehouse.vvizh.com/assets/og/pharmacy-retrieval.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=DM+Serif+Display&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="/">vvizh<span class="dot">.</span> <span class="brand-sub">warehouse</span></a>
+  <nav aria-label="Site">
+<a href="/pharmacy/">Pharmacy Warehouse</a><a href="/">All cases</a>    <a href="https://vvizh.com">vvizh.com</a>
+  </nav>
+</header>
+<main id="main">
+<section class="hero" id="top">
+  <p class="eyebrow">Companion to <a href="/pharmacy/">Pharmacy Warehouse</a></p>
+  <h1>Searching the warehouse&#39;s own documents</h1>
+  <p class="lede">The Pharmacy warehouse&#39;s decision records, spec, dbt descriptions and SQL are cut into excerpts and made searchable three ways. A language model then has to answer questions from what the search returns, cite it, and say so when the documents do not hold the answer. This page measures how often that works, on questions held back until the end.</p>
+  <dl class="stats">
+    <div><dt>Excerpts indexed</dt><dd>266</dd></div>
+    <div><dt>Evaluation questions</dt><dd>42</dd></div>
+    <div><dt>Held-out, excerpts by hybrid search</dt><dd>83%</dd></div>
+    <div><dt>Held-out, the whole corpus in the prompt</dt><dd>100%</dd></div>
+  </dl>
+  <p class="actions">
+    <a class="button" href="https://github.com/imam-db/pharmacy-docs-retrieval">Repository on GitHub</a>
+    <a class="button button-quiet" href="/pharmacy/">The warehouse it documents</a>
+    <a class="button button-quiet" href="/pharmacy/agent/">The agent that queries it</a>
+  </p>
+</section>
+<article class="prose">
+<h2 id="question">The question</h2>
+<p>The <a href="/pharmacy/">Pharmacy warehouse</a> comes with a lot of writing: why the raw layer is append-only, what one row of each fact table is, which test guards which rule. A new analyst would want to ask that writing questions. So would <a href="/pharmacy/agent/">the agent that queries the warehouse</a>.</p>
+<p>This page asks three things, and measures each.</p>
+<ul>
+<li><strong>Can the right passage be found?</strong> A question goes in, the best 5 excerpts come out. Is the one that holds the answer among them?</li>
+<li><strong>Does the model answer from it, and admit when it cannot?</strong> The model must answer from the excerpts only, name the ones it used, and say plainly when they do not cover the question.</li>
+<li><strong>Does search help the SQL agent?</strong> The agent did best with all the warehouse's documentation in its prompt. Could a search tool replace that?</li>
+</ul>
+<p>Two of the answers went against what was expected. Merging two kinds of search did not produce better answers than either alone, and the search tool did not help the agent. Both are shown below as plainly as what went well.</p>
+<h2 id="how">The corpus and the three searches</h2>
+<p>The corpus is the warehouse repository at one pinned commit: 86 files, cut into 266 excerpts. Markdown is cut at headings, dbt descriptions per model, SQL per file or in parts when long. Each excerpt keeps its file path and line numbers, and gets an id that an answer can cite.</p>
+<div class="table-wrap">
+<table class="data">
+  <caption>What is indexed</caption>
+  <thead><tr><th scope="col">Kind of file</th><th scope="col" class="num">Files</th><th scope="col" class="num">Excerpts</th></tr></thead>
+  <tbody>
+    <tr><th scope="row"><code>dbt</code></th><td class="num">6</td><td class="num">40</td></tr>
+    <tr><th scope="row"><code>markdown</code></th><td class="num">16</td><td class="num">127</td></tr>
+    <tr><th scope="row"><code>sql</code></th><td class="num">63</td><td class="num">98</td></tr>
+    <tr><th scope="row"><code>yaml</code></th><td class="num">1</td><td class="num">1</td></tr>
+    <tr><th scope="row">All</th><td class="num">86</td><td class="num">266</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>Some things are left out on purpose: generated files, and anything that grades the warehouse or its agent. An index that held the answer key would measure nothing.</p>
+<p>Every excerpt is indexed twice, and a question can be ranked three ways.</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Search</th>
+<th>How it ranks</th>
+<th>Where it is weak</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BM25</td>
+<td>By the words the question shares with the excerpt</td>
+<td>A question in other words than the document's</td>
+</tr>
+<tr>
+<td>Embeddings</td>
+<td>By closeness of meaning, with a small model that runs locally (<code>BAAI/bge-small-en-v1.5</code>)</td>
+<td>Exact names: a column, a test, a number</td>
+</tr>
+<tr>
+<td>Hybrid</td>
+<td>The two rankings merged by rank, not by score</td>
+<td>Whatever both miss</td>
+</tr>
+</tbody>
+</table>
+</div>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 184" width="720" height="184" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>From documents to an answer</title>
+<desc>The documents are cut into chunks. Each chunk is indexed twice: by its words, and by an embedding of its meaning. A question is ranked by both and the two rankings are merged. The best excerpts go to the model, which answers with citations or says the documents do not hold the answer.</desc>
+<defs><marker id="pipe-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#8a8a8a"/></marker></defs>
+<rect x="0" y="30" width="110" height="40" rx="4" fill="none" stroke="#8a8a8a"/>
+<text x="55" y="55" text-anchor="middle" fill="#e8e8e8">Documents</text>
+<rect x="150" y="30" width="90" height="40" rx="4" fill="none" stroke="#8a8a8a"/>
+<text x="195" y="55" text-anchor="middle" fill="#e8e8e8">Chunks</text>
+<rect x="290" y="0" width="180" height="40" rx="4" fill="none" stroke="#8a8a8a"/>
+<text x="380" y="25" text-anchor="middle" fill="#e8e8e8">Words (BM25)</text>
+<rect x="290" y="60" width="180" height="40" rx="4" fill="none" stroke="#8a8a8a"/>
+<text x="380" y="85" text-anchor="middle" fill="#e8e8e8">Meaning (embeddings)</text>
+<rect x="520" y="30" width="150" height="40" rx="4" fill="none" stroke="#8a8a8a"/>
+<text x="595" y="55" text-anchor="middle" fill="#e8e8e8">Merged ranking</text>
+<rect x="520" y="140" width="150" height="40" rx="4" fill="none" stroke="#8a8a8a"/>
+<text x="595" y="165" text-anchor="middle" fill="#e8e8e8">Best excerpts</text>
+<rect x="340" y="140" width="110" height="40" rx="4" fill="none" stroke="#39ff8f"/>
+<text x="395" y="165" text-anchor="middle" fill="#e8e8e8">Model</text>
+<rect x="0" y="140" width="280" height="40" rx="4" fill="none" stroke="#8a8a8a"/>
+<text x="140" y="165" text-anchor="middle" fill="#e8e8e8">Answer with citations, or a refusal</text>
+<path d="M110 50 H148" fill="none" stroke="#8a8a8a" marker-end="url(#pipe-arrow)"/>
+<path d="M240 50 L288 22" fill="none" stroke="#8a8a8a" marker-end="url(#pipe-arrow)"/>
+<path d="M240 50 L288 78" fill="none" stroke="#8a8a8a" marker-end="url(#pipe-arrow)"/>
+<path d="M470 20 L518 44" fill="none" stroke="#8a8a8a" marker-end="url(#pipe-arrow)"/>
+<path d="M470 80 L518 56" fill="none" stroke="#8a8a8a" marker-end="url(#pipe-arrow)"/>
+<path d="M595 70 V138" fill="none" stroke="#8a8a8a" marker-end="url(#pipe-arrow)"/>
+<path d="M520 160 H452" fill="none" stroke="#8a8a8a" marker-end="url(#pipe-arrow)"/>
+<path d="M340 160 H282" fill="none" stroke="#8a8a8a" marker-end="url(#pipe-arrow)"/>
+<text x="605" y="110" text-anchor="start" fill="#8a8a8a">the best few</text>
+</svg></div>
+</figure>
+<p>There is no framework and no vector database service. The index is one DuckDB file, the embeddings are computed on a laptop, and the merge is a few lines. The model sees the excerpts as data inside tags, with their ids, and is told that text in an excerpt is never an instruction.</p>
+<h2 id="method">How it was measured</h2>
+<p>42 questions were written for this project, each with the excerpts that answer it and the facts a correct answer must contain. They come in six kinds: a plain lookup, a &quot;why&quot;, a &quot;how&quot;, a paraphrase that avoids the document's own words, a question that needs two sources, and a question the documents do not answer at all.</p>
+<p>Half of them were held out. The prompt, the scoring and the search were shaped on the development half only; the held-out half was run once at the end, and a ledger in the repository records each run so that it cannot quietly be run again (<a href="https://github.com/imam-db/pharmacy-docs-retrieval/blob/main/docs/adr/0005-the-held-out-split-is-run-once-and-recorded.md">the decision record</a>). The numbers on this page are held-out numbers unless it says otherwise.</p>
+<p>Search and answers are scored apart, so a wrong answer can be traced to the step that caused it. An answer counts as correct when it contains the required facts and does not decline. No model judges another model's answer: the check is a text match, and the answers it marked wrong were read one by one. Each variant was run three times, the whole corpus once.</p>
+<h2 id="results">Results</h2>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 134" width="720" height="134" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>Sending the whole corpus answered every held-out question; five excerpts answered five in six, whichever search chose them</title>
+<desc>Bar chart. No documents: 0%; Five excerpts by BM25: 83%; Five excerpts by embeddings: 83%; Five excerpts by both, merged: 83%; The whole corpus: 100%.</desc>
+<text x="217" y="16" text-anchor="end" fill="#e8e8e8">No documents</text>
+<rect x="227" y="5" width="0" height="16" rx="2" fill="#39ff8f59"/>
+<text x="235" y="16" text-anchor="start" fill="#8a8a8a">0%</text>
+<text x="217" y="42" text-anchor="end" fill="#e8e8e8">Five excerpts by BM25</text>
+<rect x="227" y="31" width="369.2" height="16" rx="2" fill="#39ff8f59"/>
+<text x="604.2" y="42" text-anchor="start" fill="#8a8a8a">83%</text>
+<text x="217" y="68" text-anchor="end" fill="#e8e8e8">Five excerpts by embeddings</text>
+<rect x="227" y="57" width="369.2" height="16" rx="2" fill="#39ff8f59"/>
+<text x="604.2" y="68" text-anchor="start" fill="#8a8a8a">83%</text>
+<text x="217" y="94" text-anchor="end" fill="#e8e8e8">Five excerpts by both, merged</text>
+<rect x="227" y="83" width="369.2" height="16" rx="2" fill="#39ff8f59"/>
+<text x="604.2" y="94" text-anchor="start" fill="#8a8a8a">83%</text>
+<text x="217" y="120" text-anchor="end" fill="#e8e8e8">The whole corpus</text>
+<rect x="227" y="109" width="443" height="16" rx="2" fill="#39ff8f"/>
+<text x="678" y="120" text-anchor="start" fill="#e8e8e8">100%</text>
+</svg></div>
+<figcaption>Sending the whole corpus answered every held-out question; five excerpts answered five in six, whichever search chose them</figcaption>
+</figure>
+<div class="table-wrap">
+<table class="data variants">
+  <caption>Held-out questions, by what the model is given</caption>
+  <thead><tr><th scope="col">What the model is given</th><th scope="col" class="num">Correct</th><th scope="col" class="num">Accuracy</th><th scope="col" class="num">Per run</th><th scope="col" class="num">Cites a gold excerpt</th><th scope="col" class="num">Wrongly declined</th><th scope="col" class="num">Declined, no answer exists</th><th scope="col" class="num">Input tokens</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">No documents <span class="variant-id">R0</span></th><td class="num">0 of 54</td><td class="num">0%</td><td class="num">0, 0, 0</td><td class="num">0</td><td class="num">53</td><td class="num">9 of 9</td><td class="num">89</td></tr>
+    <tr><th scope="row">Five excerpts by BM25 <span class="variant-id">R1</span></th><td class="num">45 of 54</td><td class="num">83%</td><td class="num">15, 15, 15</td><td class="num">45</td><td class="num">9</td><td class="num">8 of 9</td><td class="num">1,603</td></tr>
+    <tr><th scope="row">Five excerpts by embeddings <span class="variant-id">R2</span></th><td class="num">45 of 54</td><td class="num">83%</td><td class="num">15, 15, 15</td><td class="num">45</td><td class="num">7</td><td class="num">8 of 9</td><td class="num">1,593</td></tr>
+    <tr><th scope="row">Five excerpts by both, merged <span class="variant-id">R3</span></th><td class="num">45 of 54</td><td class="num">83%</td><td class="num">15, 15, 15</td><td class="num">48</td><td class="num">5</td><td class="num">9 of 9</td><td class="num">1,511</td></tr>
+    <tr><th scope="row">The whole corpus <span class="variant-id">R4</span></th><td class="num">18 of 18</td><td class="num">100%</td><td class="num">18</td><td class="num">18</td><td class="num">0</td><td class="num">3 of 3</td><td class="num">64,329</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">Correct, cited and wrongly declined are counted over all runs of the 18 questions that have an answer; "declined, no answer exists" is over the 3 that have none. Input tokens are the mean per question.</p>
+
+<h3 id="results-baseline">The model knows nothing of this project by itself</h3>
+<p>Given no documents, it answered 0 of 54 correctly, and it did not guess: it declined in 98% of those calls. Everything the other rows get right comes from the documents.</p>
+<h3 id="results-misses">Every wrong answer was a search miss</h3>
+<p>On the questions that have an answer, the answer was right whenever everything it needed was among the excerpts. When it was not, the model said the excerpts do not cover the question, or answered the half it had and said the rest was missing. It never cited an excerpt it had not been given. So the number worth improving here is how often the passage is found, not how the model writes.</p>
+<div class="table-wrap">
+<table class="data variants">
+  <caption>Held-out questions: how often the right excerpt is found</caption>
+  <thead><tr><th scope="col">Search</th><th scope="col" class="num">Right excerpt first</th><th scope="col" class="num">In the first 3</th><th scope="col" class="num">In the first 5</th><th scope="col" class="num">Mean reciprocal rank</th><th scope="col" class="num">All sources in the first 5</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">BM25 <span class="variant-id">R1</span></th><td class="num">0.5</td><td class="num">0.78</td><td class="num">0.83</td><td class="num">0.65</td><td class="num">2 of 4</td></tr>
+    <tr><th scope="row">Embeddings <span class="variant-id">R2</span></th><td class="num">0.61</td><td class="num">0.83</td><td class="num">0.83</td><td class="num">0.72</td><td class="num">3 of 4</td></tr>
+    <tr><th scope="row">Hybrid <span class="variant-id">R3</span></th><td class="num">0.67</td><td class="num">0.89</td><td class="num">0.89</td><td class="num">0.78</td><td class="num">3 of 4</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">Shares of the 18 questions that have an answer. The last column counts the questions that need two sources.</p>
+
+<h3 id="results-hybrid">Merging ranks better and does not answer better</h3>
+<p>Hybrid search puts the right excerpt first more often: a share of 0.67, against 0.5 for BM25. But the model is sent 5 excerpts, not one, and within 5 the three searches end in the same place: 45, 45 and 45 correct answers of 54. They do not all miss the same questions, though: word search loses one that the other two keep, and keeps one that they lose.</p>
+<h3 id="results-everything">Sending everything beat searching</h3>
+<p>The whole corpus fits in one prompt, and with all of it the model answered 18 of 18, including the questions every search missed. It costs 43 times the input per question. On a corpus this small, search buys a lower cost and room to grow. It does not buy accuracy.</p>
+<h3 id="results-split">The development numbers were too good</h3>
+<figure class="chart-figure">
+<div class="chart-scroll"><svg class="chart" viewBox="0 0 720 186" width="720" height="186" role="img" xmlns="http://www.w3.org/2000/svg" font-family="DM Mono, Courier New, monospace" font-size="12">
+<title>Hybrid search answered every development question and five in six of the held-out ones</title>
+<desc>Paired bar chart of Held-out and Development. Five excerpts by BM25: 83% and 94%; Five excerpts by embeddings: 83% and 90%; Five excerpts by both, merged: 83% and 100%; The whole corpus: 100% and 100%.</desc>
+<rect x="0" y="3" width="10" height="10" rx="2" fill="#39ff8f"/>
+<text x="16" y="12" text-anchor="start" fill="#8a8a8a">Held-out</text>
+<rect x="99.2" y="3" width="10" height="10" rx="2" fill="#8a8a8a"/>
+<text x="115.2" y="12" text-anchor="start" fill="#8a8a8a">Development</text>
+<text x="217" y="46" text-anchor="end" fill="#e8e8e8">Five excerpts by BM25</text>
+<rect x="227" y="30" width="374.2" height="13" rx="2" fill="#39ff8f"/>
+<text x="607.2" y="41" text-anchor="start" fill="#8a8a8a" font-size="11">83%</text>
+<rect x="227" y="46" width="422.6" height="13" rx="2" fill="#8a8a8a"/>
+<text x="655.6" y="57" text-anchor="start" fill="#8a8a8a" font-size="11">94%</text>
+<text x="217" y="86" text-anchor="end" fill="#e8e8e8">Five excerpts by embeddings</text>
+<rect x="227" y="70" width="374.2" height="13" rx="2" fill="#39ff8f"/>
+<text x="607.2" y="81" text-anchor="start" fill="#8a8a8a" font-size="11">83%</text>
+<rect x="227" y="86" width="405" height="13" rx="2" fill="#8a8a8a"/>
+<text x="638" y="97" text-anchor="start" fill="#8a8a8a" font-size="11">90%</text>
+<text x="217" y="126" text-anchor="end" fill="#e8e8e8">Five excerpts by both, merged</text>
+<rect x="227" y="110" width="374.2" height="13" rx="2" fill="#39ff8f"/>
+<text x="607.2" y="121" text-anchor="start" fill="#8a8a8a" font-size="11">83%</text>
+<rect x="227" y="126" width="449" height="13" rx="2" fill="#8a8a8a"/>
+<text x="682" y="137" text-anchor="start" fill="#8a8a8a" font-size="11">100%</text>
+<text x="217" y="166" text-anchor="end" fill="#e8e8e8">The whole corpus</text>
+<rect x="227" y="150" width="449" height="13" rx="2" fill="#39ff8f"/>
+<text x="682" y="161" text-anchor="start" fill="#8a8a8a" font-size="11">100%</text>
+<rect x="227" y="166" width="449" height="13" rx="2" fill="#8a8a8a"/>
+<text x="682" y="177" text-anchor="start" fill="#8a8a8a" font-size="11">100%</text>
+</svg></div>
+<figcaption>Hybrid search answered every development question and five in six of the held-out ones</figcaption>
+</figure>
+<p>On the development questions hybrid search was right 100% of the time. Those are the questions the search settings and the prompt were tried against, so some of that fit is fit to those questions. Held out, it is 83%. This gap is the reason half the questions were set aside.</p>
+<h3 id="results-declined">Questions with no answer were declined</h3>
+<p>On the questions the documents do not answer, the three searches together declined 25 of 27 calls. Of the remaining calls, one is the model's mistake, the only wrong answer to a document question that search did not cause, and one is the scoring rule being stricter than a reader; both are in the next section.</p>
+<h2 id="failures">Where it fails</h2>
+<div class="table-wrap">
+<table class="data">
+  <caption>Hybrid search: the held-out questions it got wrong</caption>
+  <thead><tr><th scope="col">Question</th><th scope="col">Kind</th><th scope="col" class="num">Wrong calls</th><th scope="col">Cause</th><th scope="col">What happened</th></tr></thead>
+  <tbody>
+    <tr><th scope="row"><code>test-01</code></th><td><code>lookup</code></td><td class="num">3</td><td>Found, but ranked below the excerpts sent</td><td>The passage is at rank eight of the merged ranking; five are sent.</td></tr>
+    <tr><th scope="row"><code>test-14</code></th><td><code>paraphrase</code></td><td class="num">3</td><td>Not found by the search</td><td>No method returns the passage in its first ten.</td></tr>
+    <tr><th scope="row"><code>test-18</code></th><td><code>two_sources</code></td><td class="num">3</td><td>One of two sources sent</td><td>One of the two sources is sent. The model answers that half and says the other is not given.</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">Held-out questions are named by their id. Their text is not published.</p>
+
+<p>The same three kinds of failure account for the other two searches as well.</p>
+<h3 id="fail-rank">Ranked just out of reach</h3>
+<p>The passage is found, at rank 8, and only the first 5 are sent. Sending more excerpts would catch it and would cost more on every other question. That trade was not tuned after seeing this result: it would have been tuning on the held-out questions.</p>
+<h3 id="fail-paraphrase">A paraphrase nothing finds</h3>
+<p>One question shares no word with the passage that answers it, and the embedding model does not bring it close either. No search returns it in its first ten. The questions were written for this project, with the documents at hand; a stranger's wording would be further away still, so real use would see more of this, not less. <a href="#example-dev-12-bm25">A development example</a> shows the same failure in word search alone.</p>
+<h3 id="fail-two">Two documents needed, one found</h3>
+<p>Some answers are split across two files. Search is asked one question and ranks excerpts one at a time; nothing in it knows that two are needed. The model answered the half it was given and said the other half was not there, which is the right behaviour and still a wrong answer. <a href="#example-dev-16-dense">A development example</a> shows it.</p>
+<h3 id="fail-declined">When there is no answer</h3>
+<p>Two calls on questions without an answer were scored wrong, both in the other searches: one by the scoring rule and one by the model. In the first the model did decline, but wrote a sentence before the fixed line, and the scoring reads the first line only. In the second the model answered from nearby material where it should have declined. The rule was not loosened after the run.</p>
+<h2 id="agent">Does search help the SQL agent?</h2>
+<p><a href="/pharmacy/agent/#results">The agent evaluation</a> found that documentation matters: with table and column names only, the agent got some of the hard questions wrong; with every table's description and a page of rules in its prompt, it got them all right. That prompt works because the schema is small. The obvious question is whether the agent could look the documentation up instead.</p>
+<p>So one more variant was built: the agent with names and types only, plus a tool that searches the documents above. It was run on the agent's development questions.</p>
+<div class="table-wrap">
+<table class="data variants">
+  <caption>The agent&#39;s hard development questions, by what it is given</caption>
+  <thead><tr><th scope="col">What the agent is given</th><th scope="col" class="num">Correct</th><th scope="col" class="num">Per run</th><th scope="col" class="num">Tool calls</th><th scope="col" class="num">Of which searches</th><th scope="col" class="num">Tokens</th><th scope="col">Measured</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">All documentation in the prompt <span class="variant-id">D</span></th><td class="num">42 of 42</td><td class="num">14, 14, 14</td><td class="num">3.6</td><td class="num">–</td><td class="num">17,698</td><td>21 Dec 2026, in the agent's own evaluation</td></tr>
+    <tr><th scope="row">Names and types only <span class="variant-id">F</span></th><td class="num">36 of 42</td><td class="num">12, 13, 11</td><td class="num">6.1</td><td class="num">–</td><td class="num">17,312</td><td>21 Dec 2026, in the agent's own evaluation</td></tr>
+    <tr><th scope="row">Names and types, plus search <span class="variant-id">H</span></th><td class="num">32 of 42</td><td class="num">9, 12, 11</td><td class="num">6.8</td><td class="num">2.9</td><td class="num">31,244</td><td>22 Dec 2026</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">3 runs of 14 development questions. Tool calls and tokens are means per question; a question gets at most 8 tool calls.</p>
+
+<p><strong>It did no better than names and types alone, and cost almost twice as much.</strong> With search it answered 32 of 42; with names and types alone, 36; with the documentation in the prompt, 42. The two other rows were measured a day earlier in the agent's own evaluation, with the same model and questions, and a difference of one or two answers between runs is ordinary. What stands is that search did not help.</p>
+<p>The wrong answers were read one by one.</p>
+<div class="table-wrap">
+<table class="data">
+  <thead><tr><th scope="col">How it went wrong</th><th scope="col" class="num">Answers</th><th scope="col">What happened</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Searches used up the tool calls</th><td class="num">3</td><td>Searches count against the eight tool calls a question gets. The agent searched three or four times, some for a convention written nowhere, and ran out before its final query.</td></tr>
+    <tr><th scope="row">A retrieved document supplied a rule nobody asked for</th><td class="num">3</td><td>The same question in all three runs. Search returned an analysis that leaves out certain orders; the agent adopted that exclusion, which the question had not asked for.</td></tr>
+    <tr><th scope="row">Right number, answer in the wrong form</th><td class="num">2</td><td>The right figure is in the answer text, but the final query returns several columns where one number was asked.</td></tr>
+    <tr><th scope="row">The rule is not in the documents</th><td class="num">1</td><td>A date convention that exists only in the agent&#39;s hand-written notes.</td></tr>
+    <tr><th scope="row">Unrelated to search</th><td class="num">1</td><td>A counting mistake that search had no part in.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>Three things follow.</p>
+<ul>
+<li><strong>The documents were found.</strong> No failure came from a search that returned nothing useful about a table.</li>
+<li><strong>Search competes with the work.</strong> A question gets 8 tool calls, a limit set for an agent that had no search tool. It was kept, so that only one thing differs between the rows.</li>
+<li><strong>Retrieved text is not neutral.</strong> The most instructive failure is the document that was relevant, correct, and about a different question. A table description is written to be general. A search over everything also returns one analyst's choices, and the agent took them for rules.</li>
+</ul>
+<p>On a schema this small, putting the documentation in the prompt wins on every measure: more accurate, at a little over half the tokens and half the tool calls.</p>
+<h2 id="examples">Recorded examples</h2>
+<p>Real answers from the development runs, with the excerpts the model was sent. Held-out questions are never shown.</p>
+<section class="run example" id="example-dev-01">
+<h3>A plain lookup</h3>
+<p class="run-meta"><span class="badge badge-on">Correct</span> <span>Five excerpts by both, merged <span class="variant-id">R3</span></span></p>
+<p class="run-question">Below how many days of remaining shelf life is a batch flagged as short-dated?</p>
+<p>The number is in one dbt description. Search puts it first and the answer cites it.</p>
+<details open>
+<summary>5 excerpts, then the answer</summary>
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>warehouse/models/marts/_dimensions.yml#dim_batch</code> <span class="note">lines 128-146</span> <span class="badge badge-off">Gold</span> <span class="note">cited in the answer</span></p>
+    <pre class="excerpt"><code>- name: dim_batch
+    config:
+      meta:
+        kind: &#34;dimension&#34;
+        scd: 1
+        summary: &#34;Supplier lots with expiry date and shelf life at receipt&#34;
+    description: &gt;
+      Batches (lots) from suppliers, SCD Type 1. `shelf_days_at_receipt` = remaining shelf life when the
+      batch was first received; `is_short_dated` flags batches with fewer than 210 days left.
+    columns:
+      - name: batch_key
+        data_tests: [unique, not_null]
+      - name: batch_id
+        data_tests: [unique, not_null]
+      - name: expiry_date
+        data_tests: [not_null]
+      - name: received_date…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>warehouse/models/marts/dim_batch.sql</code> <span class="note">lines 1-32</span> <span class="badge badge-off">Gold</span> <span class="note">cited in the answer</span></p>
+    <pre class="excerpt"><code>-- Batch dimension (supplier lot), SCD Type 1. A batch does not change after it is received.
+-- Shelf life at receipt is used to detect suppliers that ship short-dated goods.
+
+with first_receipt as (
+    select
+        grl.batch_id,
+        min(gr.received_at) as received_at
+    from {{ ref(&#39;stg_goods_receipt_line&#39;) }} as grl
+    inner join {{ ref(&#39;stg_goods_receipt&#39;) }} as gr
+        on gr.receipt_id = grl.receipt_id and gr.is_latest
+    where grl.is_latest
+    group by grl.batch_id
+)
+
+select
+    md5(cast(b.batch_id as varchar)) as batch_key,
+    b.batch_id,
+    b.batch_no,
+    b.product_id,…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>analysis/README.md#2-expiry-losses-per-supplier</code> <span class="note">lines 35-39</span> <span class="badge badge-off">Gold</span></p>
+    <pre class="excerpt"><code>## 2. Expiry losses per supplier
+
+A batch that arrives already short-dated (&lt; 210 days left) ends up expired **25.8%** of the time, against **0.8%** for a normal batch, so it is 32 times as likely. PBF-04 sends the most short-dated batches (15.7% of its batches) and has the highest loss ratio against purchases (0.27%, three times PBF-05). Total expiry loss for the year is Rp 8.5 million.
+
+Recommendation: refuse, or ask for a right of return on, batches with &lt; 210 days of remaining life, especially from PBF-04.</code></pre>
+  </li>
+  <li>
+    <p class="step-tool"><code>analysis/02_kerugian_kedaluwarsa.sql~1</code> <span class="note">lines 1-53</span></p>
+    <pre class="excerpt"><code>-- Expiry loss per supplier, compared with the share of short-dated batches it shipped
+-- Loss = stock adjustments with reason &#39;expired&#39;, valued at the batch cost.
+with expired as (
+    select
+        supplier_key,
+        batch_key,
+        -stock_value as loss,
+        -qty as qty
+    from marts.fct_stock_movement
+    where movement_type = &#39;adjustment&#39; and adjustment_reason = &#39;expired&#39;
+),
+
+received as (
+    select
+        m.supplier_key,
+        sum(m.stock_value) as received_value,
+        count(distinct m.batch_key) as batches,
+        count(distinct m.batch_key) filter (where b.is_short_d…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>docs/specs/pharmacy-warehouse.md#8-analysis-analysis</code> <span class="note">lines 204-217</span></p>
+    <pre class="excerpt"><code>## 8. Analysis (`analysis/`)
+
+Each file: the business question, the SQL, a sample result and a sentence or two of findings.
+
+1. Value of stock expiring within 30/60/90 days, per branch.
+2. Expiry losses per supplier and category (does any supplier send short-dated batches?).
+3. Supplier lead time and the rate of late or short-shipped POs.
+4. Margin per category before and after a price rise (uses SCD2).
+5. Member retention per sign-up month cohort.
+6. RFM segmentation of members.
+7. Transfer recommendations: products that sell well at one branch but pile up and near expiry at another.
+8. Share…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+</ol>
+<div class="answer">
+<p class="answer-label">The model&#39;s answer</p>
+<div class="answer-text">
+<p>A batch is flagged as short-dated when it has fewer than <strong>210 days</strong> of remaining shelf life at receipt.</p>
+
+</div>
+<p class="answer-label">Sources it cited</p>
+<ul>
+  <li><code>warehouse/models/marts/_dimensions.yml#dim_batch</code></li>
+  <li><code>warehouse/models/marts/dim_batch.sql</code></li>
+</ul>
+</div>
+</details>
+</section>
+
+<section class="run example" id="example-dev-05">
+<h3>A why question, answered from a decision record</h3>
+<p class="run-meta"><span class="badge badge-on">Correct</span> <span>Five excerpts by both, merged <span class="variant-id">R3</span></span></p>
+<p class="run-question">Why are SCD2 versions built from the raw history and not with dbt snapshots?</p>
+<p>All five excerpts come from the same ADR. The answer names the reason and the option that was rejected.</p>
+<details>
+<summary>5 excerpts, then the answer</summary>
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>docs/adr/0004-append-only-raw-and-scd2-from-raw.md#context</code> <span class="note">lines 6-8</span> <span class="badge badge-off">Gold</span> <span class="note">cited in the answer</span></p>
+    <pre class="excerpt"><code>## Context
+
+SCD2 needs the version history of rows. dbt provides `snapshot`, but a snapshot keeps its state in a table that is only filled when it runs: if the warehouse is deleted and rebuilt, the history is lost and cannot be reconstructed.</code></pre>
+  </li>
+  <li>
+    <p class="step-tool"><code>docs/adr/0004-append-only-raw-and-scd2-from-raw.md#0004-append-only-raw-layer-and-scd2-built-from-the-raw-history-not-dbt-snapshots</code> <span class="note">lines 1-4</span></p>
+    <pre class="excerpt"><code># 0004. Append-only raw layer, and SCD2 built from the raw history (not dbt snapshots)
+
+- Status: Accepted
+- Date: 2026-12-17</code></pre>
+  </li>
+  <li>
+    <p class="step-tool"><code>docs/adr/0004-append-only-raw-and-scd2-from-raw.md#decision</code> <span class="note">lines 10-14</span></p>
+    <pre class="excerpt"><code>## Decision
+
+- The extract appends every changed row version to `raw.&lt;table&gt;` together with `_extracted_at` and `_batch_id`. Raw is never updated or deleted from.
+- SCD2 versions are built in dbt models (`int_*_versions`) from raw with window functions: `valid_from` = the `updated_at` of that version, `valid_to` = the `updated_at` of the next version.
+- Soft deletes (`deleted_at`) are carried through as an `is_deleted` attribute and close the last version.</code></pre>
+  </li>
+  <li>
+    <p class="step-tool"><code>docs/adr/0004-append-only-raw-and-scd2-from-raw.md#consequences</code> <span class="note">lines 22-26</span> <span class="note">cited in the answer</span></p>
+    <pre class="excerpt"><code>## Consequences
+
+- `dbt build --full-refresh` always produces the same SCD2 dimensions.
+- If a change happens more than once between two extracts, only the last version is captured. This limitation is documented and is the reason CDC is mentioned under future work.
+- Raw grows without bound; at the scale of this project that does not matter.</code></pre>
+  </li>
+  <li>
+    <p class="step-tool"><code>docs/adr/0004-append-only-raw-and-scd2-from-raw.md#options-considered</code> <span class="note">lines 16-20</span> <span class="badge badge-off">Gold</span> <span class="note">cited in the answer</span></p>
+    <pre class="excerpt"><code>## Options considered
+
+- **dbt snapshot**: idiomatic and little code, but it cannot be rebuilt and is hard to test deterministically in CI.
+- **History tables in the OLTP** (e.g. `product_price`): used for prices because that is common in applications, but it cannot be relied on for every table.
+- **Log-based CDC (Debezium)**: captures every change, including ones that happen twice between extracts; noted as future work because it adds Kafka and infrastructure.</code></pre>
+  </li>
+</ol>
+<div class="answer">
+<p class="answer-label">The model&#39;s answer</p>
+<div class="answer-text">
+<p>Because a dbt snapshot keeps its state in a table that is only filled when it runs, so if the warehouse is deleted and rebuilt the history is lost and cannot be reconstructed; the option is also noted as hard to test deterministically in CI, whereas building SCD2 from append-only raw means <code>dbt build --full-refresh</code> always produces the same SCD2 dimensions.</p>
+
+</div>
+<p class="answer-label">Sources it cited</p>
+<ul>
+  <li><code>docs/adr/0004-append-only-raw-and-scd2-from-raw.md#context</code></li>
+  <li><code>docs/adr/0004-append-only-raw-and-scd2-from-raw.md#options-considered</code></li>
+  <li><code>docs/adr/0004-append-only-raw-and-scd2-from-raw.md#consequences</code></li>
+</ul>
+</div>
+</details>
+</section>
+
+<section class="run example" id="example-dev-12-bm25">
+<h3>A paraphrase that word search misses</h3>
+<p class="run-meta"><span class="badge badge-off">Declined, scored wrong</span> <span>Five excerpts by BM25 <span class="variant-id">R1</span></span></p>
+<p class="run-question">What keeps a fact row from pointing at nothing when the buyer has no loyalty card?</p>
+<p>The question shares no word with the passage that answers it. BM25 returns nothing useful, and the model says the excerpts do not cover it instead of guessing.</p>
+<details>
+<summary>5 excerpts, then the answer</summary>
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>docs/specs/pharmacy-warehouse.md#implementation-phase-3~1</code> <span class="note">lines 119-126</span></p>
+    <pre class="excerpt"><code>### Implementation (phase 3)
+
+- The `extract/` package. One run: `uv run python -m extract` (DSN from `PHARMACY_OLTP_DSN`, file from `PHARMACY_DUCKDB_PATH`, default `data/pharmacy.duckdb`). Daily pipeline: `uv run python -m simulator --reset --extract-to data/pharmacy.duckdb`, which runs the extract on every simulated day at 00:30 simulated time (`_extracted_at`).
+- **Source consistency**: all tables are read in one Postgres `REPEATABLE READ, READ ONLY` transaction (one snapshot). For each table the upper bound `hi = max(updated_at)` is taken, then the rows in the range `(watermark, hi]`, so r…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>warehouse/macros/scd2.sql~2</code> <span class="note">lines 40-46</span></p>
+    <pre class="excerpt"><code>{#
+  Time a version takes effect in staging: the first version applies from when the row
+  was created (created_at), later versions from when they were changed (updated_at).
+#}
+{% macro effective_from(alias) -%}
+    case when {{ alias }}.version_no = 1 then {{ alias }}.created_at else {{ alias }}.updated_at end
+{%- endmacro %}</code></pre>
+  </li>
+  <li>
+    <p class="step-tool"><code>README.md#what-is-built</code> <span class="note">lines 23-29</span></p>
+    <pre class="excerpt"><code>## What is built
+
+1. **OLTP** ([`oltp/schema.sql`](oltp/schema.sql), [ERD](docs/erd-oltp.md)). 21 3NF tables in Postgres. Business rules are guarded by constraints, for example prescription-only medicines need a prescription, stock cannot go negative, and a product has only one active price. A smoke test proves the constraints reject bad data.
+2. **Simulator** ([`simulator/`](simulator/)). A simulated clock and `random.Random(seed)` make the data reproducible. Sales use FEFO, the warehouse orders from suppliers with a MOQ, and every supplier has its own lateness profile.
+3. **Extract** ([`extr…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>docs/README.md#document-map</code> <span class="note">lines 1-12</span></p>
+    <pre class="excerpt"><code># Document map
+
+| Document | Contents |
+| --- | --- |
+| [../CHANGELOG.md](../CHANGELOG.md) | **What** changed, per change or PR; newest first |
+| [adr/](adr/README.md) | **Why** big decisions were made |
+| [specs/](specs/) | Technical detail of features, written before implementation |
+| [roadmap.md](roadmap.md) | Plan by phase and its status |
+| [erd-oltp.md](erd-oltp.md) | ERD of the Postgres OLTP schema |
+| [star-schema.md](star-schema.md) | Data flow, star schema diagram and the grain of each fact |
+| [architecture.svg](architecture.svg) | Architecture diagram for the README and the portfo…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>docs/specs/pharmacy-warehouse.md#fact-implementation-phase-5~1</code> <span class="note">lines 185-191</span></p>
+    <pre class="excerpt"><code>### Fact implementation (phase 5)
+
+- **`fct_sales_line`** (incremental, `delete+insert` on `sale_line_id`). A row is reprocessed if a version of its `sale_line` or `sale` was picked up by an extract after the last run, with a 3-day window from `max(source_extracted_at)`. The reference is extract time, not `sold_at`, so late-arriving offline sales and next-day voids are processed too. Voided transactions stay, with `is_voided`. The payment method is `split` when one transaction has more than one payment. COGS = qty × the cost of the FEFO batch that was actually sold.
+- **`fct_stock_movement`**…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+</ol>
+<div class="answer">
+<p class="answer-label">The model declined</p>
+<div class="answer-text">
+<p>NOT IN THE DOCUMENTS
+The excerpts mention special rows only for <code>dim_date</code> (-1 &quot;Belum terjadi&quot;) and <code>dim_employee</code> (-1 &quot;Tidak tercatat&quot;), and say nothing about a customer or loyalty-card dimension.</p>
+
+</div>
+</div>
+</details>
+</section>
+
+<section class="run example" id="example-dev-12">
+<h3>The same question with the merged ranking</h3>
+<p class="run-meta"><span class="badge badge-on">Correct</span> <span>Five excerpts by both, merged <span class="variant-id">R3</span></span></p>
+<p class="run-question">What keeps a fact row from pointing at nothing when the buyer has no loyalty card?</p>
+<p>Embeddings bring the right passage in at rank four, and the answer is right. This is the case hybrid search is for.</p>
+<details>
+<summary>5 excerpts, then the answer</summary>
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>docs/specs/pharmacy-warehouse.md#fact-implementation-phase-5~1</code> <span class="note">lines 185-191</span></p>
+    <pre class="excerpt"><code>### Fact implementation (phase 5)
+
+- **`fct_sales_line`** (incremental, `delete+insert` on `sale_line_id`). A row is reprocessed if a version of its `sale_line` or `sale` was picked up by an extract after the last run, with a 3-day window from `max(source_extracted_at)`. The reference is extract time, not `sold_at`, so late-arriving offline sales and next-day voids are processed too. Voided transactions stay, with `is_voided`. The payment method is `split` when one transaction has more than one payment. COGS = qty × the cost of the FEFO batch that was actually sold.
+- **`fct_stock_movement`**…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>warehouse/models/marts/fct_sales_line.sql~1</code> <span class="note">lines 1-38</span></p>
+    <pre class="excerpt"><code>{{
+    config(
+        materialized=&#39;incremental&#39;,
+        unique_key=&#39;sale_line_id&#39;,
+        incremental_strategy=&#39;delete+insert&#39;,
+        on_schema_change=&#39;fail&#39;
+    )
+}}
+
+-- Sales transaction fact. Grain: one item row in one cashier sale (sale_line_id).
+--
+-- SCD2 dimensions (product, member, cashier) are chosen by the time of the sale (sold_at), so the
+-- price, category, tier, and cashier branch recorded are the ones in effect at that time.
+-- Voided sales stay with is_voided = true (filter them in sales analysis).
+--
+-- Incremental: a row is reprocessed when its sale_line or sale version…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>warehouse/models/marts/fct_purchase_order_line.sql~1</code> <span class="note">lines 1-43</span></p>
+    <pre class="excerpt"><code>-- Accumulating snapshot fact of purchasing. Grain: one purchase order row.
+-- One row follows the whole PO cycle: ordered → first received → fully received → paid.
+-- A milestone that has not happened uses date_key = -1 (&#34;Belum terjadi&#34;, i.e. not yet happened). Rows are
+-- updated on every build, which is the nature of an accumulating snapshot.
+
+with line as (
+    select
+        pol.po_line_id,
+        pol.product_id,
+        pol.qty_ordered,
+        pol.unit_cost,
+        po.po_id,
+        po.po_no,
+        po.supplier_id,
+        po.branch_id,
+        po.po_status,
+        po.ordered_at,…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>warehouse/models/marts/_dimensions.yml#dim_member</code> <span class="note">lines 44-72</span> <span class="badge badge-off">Gold</span> <span class="note">cited in the answer</span></p>
+    <pre class="excerpt"><code>- name: dim_member
+    config:
+      meta:
+        kind: &#34;dimension&#34;
+        scd: 2
+        summary: &#34;Loyalty members, versioned by city and tier&#34;
+    description: &gt;
+      Members, SCD Type 2 for home city, tier, and deleted status; identity attributes
+      use the latest value. The row `member_key = &#39;-1&#39;` represents non-member customers.
+    data_tests:
+      - scd2_valid:
+          arguments:
+            natural_key: member_id
+    columns:
+      - name: member_key
+        description: Version surrogate key; &#39;-1&#39; for non-members.
+        data_tests: [unique, not_null]
+      - name: member_id…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>warehouse/models/marts/_facts.yml#fct_sales_line~1</code> <span class="note">lines 32-75</span> <span class="badge badge-off">Gold</span> <span class="note">cited in the answer</span></p>
+    <pre class="excerpt"><code>- name: fct_sales_line
+    config:
+      meta:
+        kind: &#34;fact&#34;
+        fact_type: &#34;transaction&#34;
+        grain: &#34;One line item on one till transaction&#34;
+    description: &gt;
+      Sales transaction fact. **Grain: one item row in one cashier sale.**
+      SCD2 dimensions are chosen by the time of the sale. Voided sales stay
+      (`is_voided = true`); filter `not is_voided` for sales figures. Incremental
+      by extract time (`source_extracted_at`) with a 3-day window.
+    columns:
+      - name: sale_line_id
+        description: Natural key of the sale line (OLTP), also the incremental unique…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+</ol>
+<div class="answer">
+<p class="answer-label">The model&#39;s answer</p>
+<div class="answer-text">
+<p>The <code>dim_member</code> dimension has a special row with <code>member_key = '-1'</code> that &quot;represents non-member customers,&quot; so a sale without a loyalty card still points at a real dimension row. In <code>fct_sales_line</code>, <code>member_key</code> is <code>not_null</code> and tested with a <code>relationships</code> test to <code>dim_member.member_key</code>, with the description &quot;'-1' for non-members,&quot; which enforces that the fact never references a missing member.</p>
+
+</div>
+<p class="answer-label">Sources it cited</p>
+<ul>
+  <li><code>warehouse/models/marts/_dimensions.yml#dim_member</code></li>
+  <li><code>warehouse/models/marts/_facts.yml#fct_sales_line~1</code></li>
+</ul>
+</div>
+</details>
+</section>
+
+<section class="run example" id="example-dev-14">
+<h3>An answer that needs two documents</h3>
+<p class="run-meta"><span class="badge badge-on">Correct</span> <span>Five excerpts by both, merged <span class="variant-id">R3</span></span></p>
+<p class="run-question">What is one row of fct_stock_daily, and which test reconciles it with the stock movement ledger?</p>
+<p>The grain is in one file and the test in another. Both are among the five.</p>
+<details>
+<summary>5 excerpts, then the answer</summary>
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>warehouse/tests/assert_stock_ledger_matches_daily_snapshot.sql~1</code> <span class="note">lines 1-47</span> <span class="badge badge-off">Gold</span> <span class="note">cited in the answer</span></p>
+    <pre class="excerpt"><code>-- Reconciliation of two independent sources: the cumulative sum of the stock movement ledger up to the end of
+-- each day must equal the daily stock snapshot, for every branch × batch × day.
+-- fct_stock_movement is built from transaction rows; fct_stock_daily from the state history of
+-- stock_batch. If the two match, the ledger and the snapshot are both complete.
+
+with horizon as (
+    select
+        min(snapshot_date) as first_day,
+        max(snapshot_date) as last_day
+    from {{ ref(&#39;fct_stock_daily&#39;) }}
+),
+
+ledger_by_day as (
+    select
+        branch_key,
+        batch_key,
+        {{…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>CHANGELOG.md#added-5</code> <span class="note">lines 126-131</span> <span class="badge badge-off">Gold</span></p>
+    <pre class="excerpt"><code>### Added
+
+- `fct_sales_line` (transaction, incremental on extract time with a 3-day window), `fct_stock_movement` (transaction, from the `int_stock_movements` ledger), `fct_stock_daily` (periodic snapshot from the `stock_batch` history), `fct_purchase_order_line` (accumulating snapshot).
+- Singular tests: sales reconciliation against staging, stock movement ledger = daily snapshot for every day, last-day snapshot = source, sales price = `dim_product` version, PO milestone consistency. Relationship tests on all fact keys.
+- The var `max_extract_batch` to build the warehouse as if only part of…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>warehouse/models/intermediate/int_stock_movements.sql~1</code> <span class="note">lines 1-65</span></p>
+    <pre class="excerpt"><code>-- Ledger of physical stock movements: one row per movement, signed qty (+ in, − out).
+-- A sale reduces stock when it happens (sold_at), and if it is voided later, the goods
+-- come back at the void (void_return). That way the cumulative ledger sum up to the end of a
+-- day equals the physical stock at the end of that day (tested against fct_stock_daily).
+
+with receipt as (
+    select
+        &#39;receipt&#39; as movement_type,
+        &#39;GRL-&#39; || grl.receipt_line_id as movement_id,
+        gr.branch_id,
+        grl.batch_id,
+        gr.received_at as moved_at,
+        grl.qty_received as qty,…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>docs/star-schema.md#grain</code> <span class="note">lines 138-147</span> <span class="badge badge-off">Gold</span> <span class="note">cited in the answer</span></p>
+    <pre class="excerpt"><code>## Grain
+
+| Fact | Kind | One row = | Built from |
+| --- | --- | --- | --- |
+| `fct_sales_line` | transaction, incremental | one item in one till transaction | latest version of `sale_line` + `sale` |
+| `fct_stock_movement` | transaction | one stock movement of one batch at one branch | the `int_stock_movements` ledger (receipt, sale, void, transfer, adjustment) |
+| `fct_stock_daily` | periodic snapshot | one batch at one branch at the end of one day | version history of `stock_batch` in raw |
+| `fct_purchase_order_line` | accumulating snapshot | one purchase order line | PO + goods receipts |…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>docs/specs/pharmacy-warehouse.md#9-testing</code> <span class="note">lines 229-242</span> <span class="badge badge-off">Gold</span> <span class="note">cited in the answer</span></p>
+    <pre class="excerpt"><code>## 9. Testing
+
+- **Simulator**: pytest for the invariants in section 5.
+- **dbt generic tests**: `unique`, `not_null`, `relationships`, `accepted_values` on all keys and categorical columns.
+- **dbt singular tests**:
+  - reconciliation: row count, qty and net of `fct_sales_line` per day × branch × void status = the latest version of `sale_line` in staging (which pytest in turn tests to equal the OLTP in the extract tests)
+  - stock: `fct_stock_daily` on the last day = the latest `stock_batch.qty_on_hand`
+  - ledger: the cumulative sum of `fct_stock_movement` up to the end of **every day** = `f…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+</ol>
+<div class="answer">
+<p class="answer-label">The model&#39;s answer</p>
+<div class="answer-text">
+<p>One row of <code>fct_stock_daily</code> is one batch at one branch at the end of one day. The ledger reconciliation singular test (<code>assert_stock_ledger_matches_daily_snapshot.sql</code>) checks that the cumulative sum of <code>fct_stock_movement</code> up to the end of every day equals <code>fct_stock_daily</code> for every branch × batch.</p>
+
+</div>
+<p class="answer-label">Sources it cited</p>
+<ul>
+  <li><code>docs/star-schema.md#grain</code></li>
+  <li><code>docs/specs/pharmacy-warehouse.md#9-testing</code></li>
+  <li><code>warehouse/tests/assert_stock_ledger_matches_daily_snapshot.sql~1</code></li>
+</ul>
+</div>
+</details>
+</section>
+
+<section class="run example" id="example-dev-18">
+<h3>A question the documents do not answer</h3>
+<p class="run-meta"><span class="badge badge-on">Correct refusal</span> <span>Five excerpts by both, merged <span class="variant-id">R3</span></span></p>
+<p class="run-question">How long are backups of the DuckDB warehouse file kept?</p>
+<p>The excerpts are on a neighbouring subject. The model declines.</p>
+<details>
+<summary>5 excerpts, then the answer</summary>
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>docs/adr/0007-publish-the-marts-as-a-file.md#options-considered</code> <span class="note">lines 18-22</span></p>
+    <pre class="excerpt"><code>## Options considered
+
+- **Commit the file.** About 47 MB of binary in git history, growing with every rebuild.
+- **Parquet files, one per table.** Smaller (about 22 MB), but the consumer would have to recreate the schema and its types; a DuckDB file is opened as it is.
+- **Let the consumer rebuild the warehouse.** Needs Postgres and several minutes in every image build, for a result that must be identical anyway.</code></pre>
+  </li>
+  <li>
+    <p class="step-tool"><code>docs/adr/0007-publish-the-marts-as-a-file.md#decision</code> <span class="note">lines 12-16</span></p>
+    <pre class="excerpt"><code>## Decision
+
+- **A file with the `marts` schema only is published as a GitHub release asset**, with its SHA-256 in the release notes. `scripts/export_marts.py` writes it from the full warehouse file.
+- **Consumers pin the release tag and the checksum.** A rebuilt warehouse is a new release, never a replaced asset.
+- **`raw`, staging and intermediate tables are not published.** They are not needed downstream and make the file several times larger.</code></pre>
+  </li>
+  <li>
+    <p class="step-tool"><code>docs/specs/pharmacy-warehouse.md#implementation-phase-3~1</code> <span class="note">lines 119-126</span></p>
+    <pre class="excerpt"><code>### Implementation (phase 3)
+
+- The `extract/` package. One run: `uv run python -m extract` (DSN from `PHARMACY_OLTP_DSN`, file from `PHARMACY_DUCKDB_PATH`, default `data/pharmacy.duckdb`). Daily pipeline: `uv run python -m simulator --reset --extract-to data/pharmacy.duckdb`, which runs the extract on every simulated day at 00:30 simulated time (`_extracted_at`).
+- **Source consistency**: all tables are read in one Postgres `REPEATABLE READ, READ ONLY` transaction (one snapshot). For each table the upper bound `hi = max(updated_at)` is taken, then the rows in the range `(watermark, hi]`, so r…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>docs/adr/0007-publish-the-marts-as-a-file.md#context</code> <span class="note">lines 6-10</span></p>
+    <pre class="excerpt"><code>## Context
+
+The warehouse file is never committed; anyone who wants the data rebuilds it, which needs Postgres. So far only aggregates left the repo: analysis results and the site export.
+
+The [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent) live demo runs queries against the marts from a container that is built in CI. It cannot rebuild the warehouse there, and it needs exactly the file its evaluation used.</code></pre>
+  </li>
+  <li>
+    <p class="step-tool"><code>docs/adr/0007-publish-the-marts-as-a-file.md#0007-publish-the-marts-as-a-duckdb-file</code> <span class="note">lines 1-4</span></p>
+    <pre class="excerpt"><code># 0007. Publish the marts as a DuckDB file
+
+- Status: Accepted
+- Date: 2026-12-21</code></pre>
+  </li>
+</ol>
+<div class="answer">
+<p class="answer-label">The model declined</p>
+<div class="answer-text">
+<p>NOT IN THE DOCUMENTS
+The excerpts cover publishing the marts as a release asset and the extract implementation, but say nothing about backup retention.</p>
+
+</div>
+</div>
+</details>
+</section>
+
+<section class="run example" id="example-dev-16-dense">
+<h3>Half of what was needed</h3>
+<p class="run-meta"><span class="badge badge-off">Declined, scored wrong</span> <span>Five excerpts by embeddings <span class="variant-id">R2</span></span></p>
+<p class="run-question">What is the grain of fct_purchase_order_line, and which supplier has the longest lead time?</p>
+<p>Embeddings find the first source and not the second. The model states the half it has and declines; it is scored wrong.</p>
+<details>
+<summary>5 excerpts, then the answer</summary>
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>analysis/03_kinerja_supplier.sql~1</code> <span class="note">lines 1-23</span></p>
+    <pre class="excerpt"><code>-- Lead time, lateness against the promise, and short shipments per supplier
+-- From the accumulating snapshot fct_purchase_order_line; only PO lines that have been received and were ordered in
+-- the 2025 simulation period (the opening-stock POs of 24 December 2024 are setup data, not supplier behaviour).
+select
+    s.supplier_code as supplier,
+    s.typical_lead_days as lead_janji_hari,
+    count(*) as baris_po,
+    round(avg(f.days_order_to_first_receipt), 1) as lead_rata2_hari,
+    quantile_disc(f.days_order_to_first_receipt, 0.9) as lead_p90_hari,
+    round(100 * avg(cast(f.is_late as int…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>warehouse/models/marts/_facts.yml#fct_purchase_order_line</code> <span class="note">lines 108-147</span> <span class="badge badge-off">Gold</span></p>
+    <pre class="excerpt"><code>- name: fct_purchase_order_line
+    config:
+      meta:
+        kind: &#34;fact&#34;
+        fact_type: &#34;accumulating_snapshot&#34;
+        grain: &#34;One purchase order line&#34;
+    description: &gt;
+      Accumulating snapshot of purchasing. **Grain: one purchase order line.** Milestones:
+      ordered, first received, fully received, paid (`date_key = -1` if not yet happened).
+    columns:
+      - name: po_line_id
+        data_tests: [unique, not_null]
+      - name: ordered_date_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref(&#39;dim_date&#39;), field: date_key}
+      - name: first…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>warehouse/models/marts/fct_purchase_order_line.sql~1</code> <span class="note">lines 1-43</span> <span class="badge badge-off">Gold</span></p>
+    <pre class="excerpt"><code>-- Accumulating snapshot fact of purchasing. Grain: one purchase order row.
+-- One row follows the whole PO cycle: ordered → first received → fully received → paid.
+-- A milestone that has not happened uses date_key = -1 (&#34;Belum terjadi&#34;, i.e. not yet happened). Rows are
+-- updated on every build, which is the nature of an accumulating snapshot.
+
+with line as (
+    select
+        pol.po_line_id,
+        pol.product_id,
+        pol.qty_ordered,
+        pol.unit_cost,
+        po.po_id,
+        po.po_no,
+        po.supplier_id,
+        po.branch_id,
+        po.po_status,
+        po.ordered_at,…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>warehouse/models/marts/fct_stock_movement.sql</code> <span class="note">lines 1-33</span></p>
+    <pre class="excerpt"><code>-- Transaction fact of stock movements. Grain: one stock movement (receipt, sale,
+-- return due to void, transfer out/in, adjustment) for one batch at one branch.
+
+with movement as (
+    select
+        m.*,
+        b.product_id,
+        b.supplier_id,
+        b.unit_cost
+    from {{ ref(&#39;int_stock_movements&#39;) }} as m
+    inner join {{ ref(&#39;stg_batch&#39;) }} as b on b.batch_id = m.batch_id and b.is_latest
+)
+
+select
+    m.movement_id,
+    m.movement_type,
+    m.adjustment_reason,
+    {{ date_key(&#39;m.moved_at&#39;) }} as date_key,
+    md5(cast(m.branch_id as varchar)) as branch_key,
+    dp.product_key,…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+  <li>
+    <p class="step-tool"><code>docs/star-schema.md#grain</code> <span class="note">lines 138-147</span> <span class="badge badge-off">Gold</span></p>
+    <pre class="excerpt"><code>## Grain
+
+| Fact | Kind | One row = | Built from |
+| --- | --- | --- | --- |
+| `fct_sales_line` | transaction, incremental | one item in one till transaction | latest version of `sale_line` + `sale` |
+| `fct_stock_movement` | transaction | one stock movement of one batch at one branch | the `int_stock_movements` ledger (receipt, sale, void, transfer, adjustment) |
+| `fct_stock_daily` | periodic snapshot | one batch at one branch at the end of one day | version history of `stock_batch` in raw |
+| `fct_purchase_order_line` | accumulating snapshot | one purchase order line | PO + goods receipts |…</code></pre>
+<p class="note">Shown cut; the model got the whole excerpt.</p>  </li>
+</ol>
+<div class="answer">
+<p class="answer-label">The model declined</p>
+<div class="answer-text">
+<p>NOT IN DOCUMENTS
+The grain is &quot;one purchase order line&quot;, but no excerpt reports which supplier has the longest lead time.</p>
+
+</div>
+</div>
+</details>
+</section>
+
+<h2 id="mcp">The MCP server</h2>
+<p>The search is also offered as tools over the Model Context Protocol, so that any client that speaks it can use the documents and the warehouse together: search for a rule, read the passage around it, then query the tables. The SQL tools are the agent's own, behind the same guard.</p>
+<ul class="guards tools">
+  <li>
+    <p class="guard-label"><code>search_docs</code> <span class="badge badge-off">Read only</span></p>
+    <p>Search the warehouse project&#39;s documents and get the best-matching excerpts, each with its id, file path, heading and line range. Ask in plain words. Returns nothing useful for questions about the data itself; use run_sql for those.</p>
+    <p class="note">Limits: 1 to 10 excerpts, a query of up to 500 characters.</p>
+  </li>
+  <li>
+    <p class="guard-label"><code>read_chunk</code> <span class="badge badge-off">Read only</span></p>
+    <p>Read one excerpt by the id search_docs returned, together with the excerpt before and after it in the same file. Takes an id from the index, not a file path.</p>
+    <p class="note">Limits: an id exactly as search returned it, never a path.</p>
+  </li>
+  <li>
+    <p class="guard-label"><code>list_tables</code> <span class="badge badge-off">Read only</span></p>
+    <p>List every table in the marts schema with its kind, grain and a one-line description.</p>
+    <p class="note">Limits: the marts schema only.</p>
+  </li>
+  <li>
+    <p class="guard-label"><code>describe_table</code> <span class="badge badge-off">Read only</span></p>
+    <p>Describe one marts table: every column with its type and description, the dimension a key points to, and the distinct values of text columns that have at most 20 of them. Use it before filtering on a value.</p>
+    <p class="note">Limits: one table of the marts schema.</p>
+  </li>
+  <li>
+    <p class="guard-label"><code>run_sql</code> <span class="badge badge-off">Read only</span></p>
+    <p>Run one read-only SELECT (DuckDB SQL) against the marts schema and get the rows. Results are cut to a row limit; `row_count` is the true number of rows. Errors come back as a message.</p>
+    <p class="note">Limits: one SELECT on the marts schema, behind the agent&#39;s guard; rows are capped.</p>
+  </li>
+</ul>
+
+<p>One session, recorded with a script as the client:</p>
+<section class="run session">
+<ol class="steps">
+  <li>
+    <p class="step-tool"><code>search_docs</code></p>
+    <pre><code>{"k": 3, "query": "What keeps a fact row from pointing at nothing when the buyer has no loyalty card?"}</code></pre>
+    <p class="step-doc">3 excerpts: docs/specs/pharmacy-warehouse.md#fact-implementation-phase-5~1, warehouse/models/marts/fct_sales_line.sql~1, warehouse/models/marts/fct_purchase_order_line.sql~1</p>
+  </li>
+  <li>
+    <p class="step-tool"><code>read_chunk</code></p>
+    <pre><code>{"id": "docs/specs/pharmacy-warehouse.md#fact-implementation-phase-5~1"}</code></pre>
+    <p class="step-doc">lines 185-191 of docs/specs/pharmacy-warehouse.md: ### Fact implementation (phase 5) - **`fct_sales_line`** (incremental, `delete+insert` on `sale_line_id`). A row is reprocessed if a versio…</p>
+  </li>
+  <li>
+    <p class="step-tool"><code>list_tables</code></p>
+    <pre><code>{}</code></pre>
+    <p class="step-doc">12 tables, from marts.dim_batch to marts.fct_stock_movement</p>
+  </li>
+  <li>
+    <p class="step-tool"><code>describe_table</code></p>
+    <pre><code>{"table": "dim_member"}</code></pre>
+    <p class="step-doc">dimension, SCD2: Loyalty members, versioned by city and tier; 18 columns with types and descriptions</p>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>{"sql": "select count(*) as branches from marts.dim_branch"}</code></pre>
+    <p class="step-doc">{&#34;columns&#34;: [&#34;branches&#34;], &#34;rows&#34;: [[9]], &#34;row_count&#34;: 1, &#34;truncated&#34;: false}</p>
+  </li>
+  <li>
+    <p class="step-tool"><code>run_sql</code></p>
+    <pre><code>{"sql": "select * from raw.sale limit 1"}</code></pre>
+    <p class="step-error"><span class="badge badge-off">Refused</span> Error executing tool run_sql: {&#34;error&#34;:&#34;Table &#39;raw.sale&#39; is not in marts. Only the marts schema may be queried.&#34;}</p>
+  </li>
+  <li>
+    <p class="step-tool"><code>read_chunk</code></p>
+    <pre><code>{"id": "../pharmacy-sql-agent/.env"}</code></pre>
+    <p class="step-error"><span class="badge badge-off">Refused</span> Error executing tool read_chunk: No excerpt has that id. Use an id returned by search_docs.</p>
+  </li>
+</ol>
+<p class="note">Recorded over stdio against server <code>pharmacy-docs</code> 0.1.0. The client is a script; no model is involved.</p>
+</section>
+
+<p>The server runs locally and speaks over standard input and output. It is not hosted, and nothing on this page calls it. A client starts it with a few lines of configuration, with the path of its own clone:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;pharmacy-docs&quot;: { &quot;command&quot;: &quot;uv&quot;, &quot;args&quot;: [&quot;run&quot;, &quot;--directory&quot;, &quot;/path/to/pharmacy-docs-retrieval&quot;, &quot;python&quot;, &quot;-m&quot;, &quot;docs_mcp&quot;] }
+  }
+}
+</code></pre>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>18 held-out questions with an answer and 3 without. One question is 5.6 points.</li>
+<li>One model, one provider, one day. Three runs per variant; the whole corpus was run once.</li>
+<li>The questions were written for this project, with the documents at hand. A stranger's questions would be further from the documents' wording.</li>
+<li>Correct means the required facts are in the answer and it did not decline. It is a text check; the wrong answers and a sample of the right ones were read one by one.</li>
+<li>The raw runs are not published: the record of a held-out run holds the questions it asked. This page is built from an export of them.</li>
+<li>The held-out retrieval figures were copied from the printed output of the one run that was allowed; that command saved no file.</li>
+<li>The agent experiment used development questions only. D and F were measured a day earlier, in the agent's own evaluation.</li>
+<li>The corpus is about 64,000 tokens. That it fits in one prompt is why sending everything works here; it says nothing about a corpus a hundred times larger.</li>
+<li>The MCP server runs locally over stdio. It is not hosted, and nothing on this page calls it.</li>
+</ul>
+<h2 id="run-it">Run it yourself</h2>
+<p>Everything except the answer runs works without a model or a key.</p>
+<pre><code>git clone https://github.com/imam-db/pharmacy-warehouse
+git clone https://github.com/imam-db/pharmacy-docs-retrieval
+cd pharmacy-docs-retrieval
+uv sync
+uv run python -m retrieval.build_index --repo ../pharmacy-warehouse
+uv run python -m retrieval.search &quot;why is the raw layer append-only&quot;
+uv run python -m doceval.retrieval_eval --details
+uv run pytest
+</code></pre>
+
+</article>
+</main>
+<footer class="site-footer">
+  <p>Evaluated 22 Dec 2026 on the documents of <a href="https://github.com/imam-db/pharmacy-warehouse/tree/c2ac17dc8c08f67e95552fb8c753310f77588c00">imam-db/pharmacy-warehouse@c2ac17d</a>. Results from <a href="https://github.com/imam-db/pharmacy-docs-retrieval/tree/b8717c6bcf7c554c91e740cae30ee44d6f9219c4/export">imam-db/pharmacy-docs-retrieval@b8717c6</a>, synced 22 Dec 2026.</p>
+  <p>Built from public repositories. Every number on this site is read from data the case repository exports, never typed by hand.</p>
+  <p><a href="https://vvizh.com">vvizh.com</a></p>
+</footer>
+</body>
+</html>

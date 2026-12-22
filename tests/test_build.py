@@ -48,6 +48,7 @@ def test_build_writes_every_page_and_internal_links_resolve(site_root):
         "404.html",
         "pharmacy/index.html",
         "pharmacy/agent/index.html",
+        "pharmacy/retrieval/index.html",
         "demo/index.html",
     }
     for page in pages:

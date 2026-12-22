@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ page.front.title }} · vvizh warehouse{% endblock %}
+{% block description %}{{ page.front.description }}{% endblock %}
+{% block nav %}<a href="/{{ case.slug }}/">{{ case.title }}</a><a href="/">All cases</a>{% endblock %}
+{% block main %}
+<section class="hero" id="top">
+  <p class="eyebrow">Companion to <a href="/{{ case.slug }}/">{{ case.title }}</a></p>
+  <h1>{{ page.front.title }}</h1>
+  <p class="lede">{{ page.front.summary }}</p>
+  <dl class="stats">
+  {% for stat in stats %}
+    <div><dt>{{ stat.label }}</dt><dd>{{ stat.value }}</dd></div>
+  {% endfor %}
+  </dl>
+  <p class="actions">
+    <a class="button" href="{{ repo_url }}">Repository on GitHub</a>
+    <a class="button button-quiet" href="/{{ case.slug }}/">The warehouse it documents</a>
+    {% if has_agent %}
+    <a class="button button-quiet" href="/{{ case.slug }}/agent/">The agent that queries it</a>
+    {% endif %}
+  </p>
+</section>
+<article class="prose">
+{{ body }}
+</article>
+{% endblock %}
+{% block footer %}
+  <p>Evaluated {{ ret.evaluated_on | date }} on the documents of <a href="{{ ret.corpus.repo }}/tree/{{ ret.warehouse_commit }}">{{ ret.corpus.repo | replace("https://github.com/", "") }}@{{ ret.warehouse_commit[:7] }}</a>.{% if source.get("commit") %} Results from <a href="{{ repo_url }}/tree/{{ source.commit }}/export">{{ repo_url | replace("https://github.com/", "") }}@{{ source.commit[:7] }}</a>, synced {{ source.synced | date }}.{% endif %}</p>
+{% endblock %}

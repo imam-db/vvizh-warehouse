@@ -6,6 +6,7 @@
 | [adr/](adr/README.md) | **Why** big decisions were made |
 | [specs/warehouse-site.md](specs/warehouse-site.md) | Technical details of the site, written before implementation |
 | [specs/agent-page.md](specs/agent-page.md) | The agent page `/pharmacy/agent/`: contract, references, sections, tests |
+| [specs/retrieval-page.md](specs/retrieval-page.md) | The retrieval page `/pharmacy/retrieval/`: contract, references, sections, tests |
 | [roadmap.md](roadmap.md) | Plan per phase and its status |
 
 ## Workflow

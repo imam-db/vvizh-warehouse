@@ -1,0 +1,12 @@
+<div class="table-wrap">
+<table class="data variants">
+  <caption>{{ caption }}</caption>
+  <thead><tr><th scope="col">What the model is given</th><th scope="col" class="num">Correct</th><th scope="col" class="num">Accuracy</th><th scope="col" class="num">Per run</th><th scope="col" class="num">Cites a gold excerpt</th><th scope="col" class="num">Wrongly declined</th><th scope="col" class="num">Declined, no answer exists</th><th scope="col" class="num">Input tokens</th></tr></thead>
+  <tbody>
+  {% for c in cells %}
+    <tr><th scope="row">{{ c.label }} <span class="variant-id">{{ c.variant }}</span></th><td class="num">{{ c.correct }} of {{ c.answers }}</td><td class="num">{{ c.accuracy_pct | pct(0) }}</td><td class="num">{{ c.correct_per_run | join(", ") }}</td><td class="num">{{ c.cites_gold }}</td><td class="num">{{ c.wrongly_declined }}</td><td class="num">{{ c.declined_no_answer }} of {{ c.no_answer_calls }}</td><td class="num">{{ c.mean_input_tokens | int }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="note">Correct, cited and wrongly declined are counted over all runs of the {{ cells[0].answerable }} questions that have an answer; "declined, no answer exists" is over the {{ cells[0].unanswerable }} that have none. Input tokens are the mean per question.</p>

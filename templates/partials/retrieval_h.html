@@ -1,0 +1,12 @@
+<div class="table-wrap">
+<table class="data variants">
+  <caption>{{ caption }}</caption>
+  <thead><tr><th scope="col">What the agent is given</th><th scope="col" class="num">Correct</th><th scope="col" class="num">Per run</th><th scope="col" class="num">Tool calls</th><th scope="col" class="num">Of which searches</th><th scope="col" class="num">Tokens</th><th scope="col">Measured</th></tr></thead>
+  <tbody>
+  {% for v in experiment.variants %}
+    <tr><th scope="row">{{ v.label }} <span class="variant-id">{{ v.name }}</span></th><td class="num">{{ v.correct }} of {{ v.answers }}</td><td class="num">{{ v.correct_per_run | join(", ") }}</td><td class="num">{{ v.mean_tool_calls | num(1) }}</td><td class="num">{% if v.mean_searches is defined %}{{ v.mean_searches | num(1) }}{% else %}–{% endif %}</td><td class="num">{{ v.mean_tokens_per_question | int }}</td><td>{{ v.evaluated_on | date }}{% if not v.measured_here %}, in the agent's own evaluation{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="note">{{ experiment.runs }} runs of {{ experiment.questions }} development questions. Tool calls and tokens are means per question; a question gets at most {{ experiment.max_tool_calls }} tool calls.</p>

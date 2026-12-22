@@ -82,6 +82,10 @@ With table and column names alone, the agent answers {{ result("F").correct }} o
 
 The gap between the worst and the best variant is real. The gaps between neighbours are a few answers wide, and a few answers is also how much a variant differs from itself between runs, so the order of the top three is not established.
 
+### Looking the documentation up did not replace it {#results-search}
+
+Could the agent search the documentation when it needs it, and not carry all of it in its prompt? That was tried, with a search tool over the warehouse's documents and names and types only in the prompt. On the development questions it answered {{ h_result("H").correct }} of {{ h_result("H").answers }}, no better than with names and types alone, at almost twice the tokens. [The retrieval page](/pharmacy/retrieval/#agent) shows what went wrong.
+
 ### The first question set was too easy {#results-main}
 
 {{ variant_table("main", "test", caption="First question set, held-out half") }}

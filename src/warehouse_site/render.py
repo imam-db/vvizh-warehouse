@@ -5,8 +5,9 @@ rendered as a Jinja2 template. Inside it, value(), ratio(), the number format fi
 (architecture(), star_schema(), data_table(), finding()).
 Finding charts are read from cases/<slug>/charts.toml. A heading `## Title {#anchor}` gets that anchor as its id.
 
-A case may have a companion page (ADR 0005): cases/<slug>/agent/ holds page.md and data/agent.json, and is written to
-/<slug>/agent/. Its references are in render_agent_body().
+A case may have companion pages (ADR 0005). cases/<slug>/agent/ holds page.md and data/agent.json and is written to
+/<slug>/agent/; its references are in render_agent_body(). cases/<slug>/retrieval/ holds page.md and
+data/retrieval.json and is written to /<slug>/retrieval/; its references are in render_retrieval_body().
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from markupsafe import Markup
 from . import findings, fmt
 from .agent import Agent, load_agent, loop_diagram, variant_label
 from .data import BuildError, Case, load_case
+from .retrieval import AGENT_CAUSES, CAUSES, Retrieval, load_retrieval, pipeline_diagram
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE_URL = "https://warehouse.vvizh.com"
@@ -66,12 +68,23 @@ class AgentPage:
 
 
 @dataclass
+class RetrievalPage:
+    retrieval: Retrieval
+    front: dict
+    body: str  # markdown + Jinja, not rendered yet
+
+
+COMPANION_FRONT = ("title", "summary", "description", "repo_url", "stats")
+
+
+@dataclass
 class Page:
     case: Case
     front: dict
     body: str  # markdown + Jinja, not rendered yet
     charts: dict  # contents of charts.toml (findings.load_config)
     companion: AgentPage | None = None  # the page at /<slug>/agent/, when the case has one
+    retrieval: RetrievalPage | None = None  # the page at /<slug>/retrieval/, when the case has one
 
 
 def split_front_matter(path: Path, required: tuple[str, ...]) -> tuple[dict, str]:
@@ -101,7 +114,22 @@ def read_page(case_dir: Path, case: Case) -> Page:
             case_dir / "agent" / "page.md", ("title", "summary", "description", "repo_url", "stats")
         )
         companion = AgentPage(agent=load_agent(case_dir / "agent" / "data"), front=agent_front, body=agent_body)
-    return Page(case=case, front=front, body=body, charts=charts, companion=companion)
+    retrieval = None
+    if (case_dir / "retrieval").is_dir():
+        r_front, r_body = split_front_matter(case_dir / "retrieval" / "page.md", COMPANION_FRONT)
+        retrieval = RetrievalPage(retrieval=load_retrieval(case_dir / "retrieval" / "data"), front=r_front, body=r_body)
+    return Page(case=case, front=front, body=body, charts=charts, companion=companion, retrieval=retrieval)
+
+
+def cross_references(page: Page) -> dict:
+    """What one page of a case may quote from the case's other pages, so a link can carry a number by reference."""
+    found = {}
+    if page.companion:
+        found["agent_result"] = page.companion.agent.result
+    if page.retrieval:
+        found["retrieval_result"] = page.retrieval.retrieval.answers
+        found["h_result"] = page.retrieval.retrieval.h
+    return found
 
 
 def load_cases(cases_dir: Path) -> list[Page]:
@@ -216,7 +244,7 @@ def render_body(env: Environment, page: Page) -> Markup:
 
     context = {
         **values(case),
-        **({"agent_result": page.companion.agent.result} if page.companion else {}),
+        **cross_references(page),
         "architecture": architecture,
         "finding": finding,
         "star_schema": star_schema,
@@ -355,6 +383,7 @@ def render_agent_body(env: Environment, page: Page) -> Markup:
         return block("agent_demo", demo=demo_config)
 
     context = {
+        **cross_references(page),
         **agent_values(agent),
         "demo": demo,
         "demo_enabled": demo_config is not None,
@@ -385,6 +414,144 @@ def render_agent_body(env: Environment, page: Page) -> Markup:
     return Markup(re.sub(r'<div data-block="(\d+)"></div>', lambda m: blocks[int(m.group(1))], rendered))
 
 
+def expect(value, expected) -> str:
+    """Nothing, when the data says what a sentence on the page assumes; otherwise the build fails."""
+    if value != expected:
+        raise BuildError(f"the page text assumes {expected!r} where the data gives {value!r}")
+    return ""
+
+
+def retrieval_values(retrieval: Retrieval) -> dict:
+    """The references available in a retrieval page's text and stats (docs/specs/retrieval-page.md §6)."""
+    return {
+        "ret": retrieval.data,
+        "expect": expect,
+        "corpus": retrieval.data["corpus"],
+        "experiment": retrieval.data["agent_experiment"],
+        "answers": retrieval.answers,
+        "retrieval": retrieval.retrieval,
+        "input_ratio": retrieval.input_ratio,
+        "questions": retrieval.questions,
+        "declined_without_answer": retrieval.declined_without_answer,
+        "h": retrieval.h,
+        "misses": retrieval.misses,
+    }
+
+
+def example_badge(example: dict) -> str:
+    """What the badge of a recorded example says: the score, and whether the model declined."""
+    if example["outcome"] == "correct":
+        return "Correct refusal" if example["declined"] else "Correct"
+    return "Declined, scored wrong" if example["declined"] else "Wrong"
+
+
+def render_retrieval_body(env: Environment, page: Page) -> Markup:
+    """Render cases/<slug>/retrieval/page.md. HTML blocks are put in after markdown, so excerpts keep their lines."""
+    retrieval = page.retrieval.retrieval
+    data = retrieval.data
+    where = f"cases/{page.case.slug}/retrieval/page.md"
+    blocks: list[str] = []
+    shown: list[str] = []
+    plain = MarkdownIt("commonmark", {"html": False}).enable("table")  # for text from the data: no raw HTML
+
+    def put(html_text: str) -> str:
+        blocks.append(html_text)
+        return f'\n\n<div data-block="{len(blocks) - 1}"></div>\n\n'
+
+    def block(template: str, **context) -> str:
+        return put(env.get_template(f"partials/{template}.html").render(**context))
+
+    def figure(svg: str, caption: str | None = None) -> str:
+        figcaption = f"<figcaption>{html.escape(caption)}</figcaption>\n" if caption else ""
+        return put(f'<figure class="chart-figure">\n<div class="chart-scroll">{svg}</div>\n{figcaption}</figure>')
+
+    def answers_chart(split: str, title: str) -> str:
+        return figure(retrieval.answers_chart(split, title), title)
+
+    def split_chart(title: str) -> str:
+        return figure(retrieval.split_chart(title), title)
+
+    def diagram() -> str:
+        return figure(pipeline_diagram())
+
+    def answers_table(split: str, caption: str) -> str:
+        return block("retrieval_answers", cells=retrieval.answer_cells(split), caption=caption)
+
+    def retrieval_table(split: str, caption: str) -> str:
+        return block("retrieval_recall", cells=retrieval.retrieval_cells(split), caption=caption, k=data["k"])
+
+    def corpus_table(caption: str) -> str:
+        return block("retrieval_corpus", corpus=data["corpus"], caption=caption)
+
+    def h_table(caption: str) -> str:
+        return block("retrieval_h", experiment=data["agent_experiment"], caption=caption)
+
+    def h_causes() -> str:
+        return block("retrieval_causes", causes=data["agent_experiment"]["failure_causes"], labels=AGENT_CAUSES)
+
+    def miss_table(variant: str, caption: str) -> str:
+        return block("retrieval_misses", misses=retrieval.misses(variant), labels=CAUSES, caption=caption)
+
+    def tools() -> str:
+        return block("retrieval_tools", mcp=data["mcp"])
+
+    def session() -> str:
+        return block("retrieval_session", mcp=data["mcp"])
+
+    def limits() -> str:
+        return "\n".join(f"- {html.escape(limit)}" for limit in data["limits"])
+
+    def example(example_id: str, open: bool = False) -> str:  # noqa: A002
+        recorded = retrieval.example(example_id)
+        if example_id in shown:
+            raise BuildError(f"{where}: example({example_id!r}) is shown twice")
+        shown.append(example_id)
+        # The answer is the model's own markdown. Raw HTML in it is escaped, not passed through.
+        return block(
+            "retrieval_example",
+            ex=recorded,
+            variant=retrieval.variant(recorded["variant"]),
+            badge=example_badge(recorded),
+            answer_html=Markup(plain.render(recorded["answer"])),
+            open=open,
+        )
+
+    context = {
+        **cross_references(page),
+        **retrieval_values(retrieval),
+        "case": page.case.meta,
+        "answers_chart": answers_chart,
+        "split_chart": split_chart,
+        "pipeline_diagram": diagram,
+        "answers_table": answers_table,
+        "retrieval_table": retrieval_table,
+        "corpus_table": corpus_table,
+        "h_table": h_table,
+        "h_causes": h_causes,
+        "miss_table": miss_table,
+        "tools": tools,
+        "session": session,
+        "limits": limits,
+        "example": example,
+    }
+    try:
+        text = page_environment(env).from_string(page.retrieval.body).render(context)
+    except BuildError as exc:
+        raise BuildError(f"{where}: {exc}") from exc
+    except Exception as exc:
+        raise BuildError(f"{where}: {type(exc).__name__}: {exc}") from exc
+    unused = [e["id"] for e in data["examples"] if e["id"] not in shown]
+    if unused:
+        raise BuildError(f"{where}: examples without example() on the page: {', '.join(unused)}")
+
+    def heading(match: re.Match) -> str:
+        level = len(match.group(1))
+        return f'<h{level} id="{match.group(3)}">{html.escape(match.group(2))}</h{level}>'
+
+    rendered = _markdown_page(HEADING.sub(heading, text))
+    return Markup(re.sub(r'<div data-block="(\d+)"></div>', lambda m: blocks[int(m.group(1))], rendered))
+
+
 def _stats(env: Environment, front: dict, context: dict) -> list[dict]:
     stats = []
     for stat in front["stats"]:
@@ -400,6 +567,10 @@ def render_stats(env: Environment, page: Page) -> list[dict]:
 
 def render_agent_stats(env: Environment, page: Page) -> list[dict]:
     return _stats(env, page.companion.front, agent_values(page.companion.agent))
+
+
+def render_retrieval_stats(env: Environment, page: Page) -> list[dict]:
+    return _stats(env, page.retrieval.front, retrieval_values(page.retrieval.retrieval))
 
 
 def og_pages(root: Path = ROOT) -> dict[str, str]:
@@ -419,6 +590,12 @@ def og_pages(root: Path = ROOT) -> dict[str, str]:
                 heading=page.companion.front["title"],
                 text=page.companion.front["description"],
                 stats=render_agent_stats(env, page)[:3],
+            )
+        if page.retrieval:
+            pages[f"{page.case.slug}-retrieval"] = template.render(
+                heading=page.retrieval.front["title"],
+                text=page.retrieval.front["description"],
+                stats=render_retrieval_stats(env, page)[:3],
             )
     return pages
 
@@ -476,6 +653,26 @@ def build(root: Path = ROOT, out: Path | None = None) -> Path:
                 ),
             )
             companions.append({"path": path, "title": page.companion.front.get("link", page.companion.front["title"])})
+            urls.append(path)
+        if page.retrieval:
+            path = f"/{page.case.slug}/retrieval/"
+            front = page.retrieval.front
+            write(
+                case_out / "retrieval" / "index.html",
+                env.get_template("retrieval.html").render(
+                    page=page.retrieval,
+                    case=page.case.meta,
+                    ret=page.retrieval.retrieval.data,
+                    source=page.retrieval.retrieval.source,
+                    repo_url=front["repo_url"],
+                    has_agent=page.companion is not None,
+                    stats=render_retrieval_stats(env, page),
+                    body=render_retrieval_body(env, page),
+                    path=path,
+                    og_image=og_image(root, f"{page.case.slug}-retrieval"),
+                ),
+            )
+            companions.append({"path": path, "title": front.get("link", front["title"])})
             urls.append(path)
         cards.append({"page": page, "case": page.case.meta, "stats": stats[:3], "companions": companions})
 
